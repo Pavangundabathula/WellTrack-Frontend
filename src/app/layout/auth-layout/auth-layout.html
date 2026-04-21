@@ -1,1 +1,24 @@
-<p>auth-layout works!</p>
+<div class="min-vh-100 d-flex align-items-center justify-content-center auth-bg">
+
+  <div class="container">
+    <div class="row justify-content-center">
+
+      <!-- Brand header above the card -->
+      <div class="col-12 text-center mb-4">
+        <a routerLink="/login" class="text-decoration-none">
+          <span class="fw-bold fs-4 text-primary">
+            <i class="bi bi-heart-pulse-fill me-2"></i>WellTrack
+          </span>
+        </a>
+        <p class="text-muted small mt-1 mb-0">Your wellness. Your progress. Your goals.</p>
+      </div>
+
+      <!-- Login / Register page loads here -->
+      <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
+        <router-outlet></router-outlet>
+      </div>
+
+    </div>
+  </div>
+
+</div>

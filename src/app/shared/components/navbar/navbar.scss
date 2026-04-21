@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.navbar-shell {
+  height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  border-bottom: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.dropdown-menu {
+  min-width: 200px;
+  border-radius: 0.75rem;
+}

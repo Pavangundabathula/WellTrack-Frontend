@@ -1,1 +1,95 @@
-<p>sidebar works!</p>
+<nav class="sidebar-shell d-flex flex-column bg-white border-end h-100">
+
+  <!-- Brand -->
+  <div class="sidebar-brand d-flex align-items-center px-4 py-3 border-bottom">
+    <i class="bi bi-heart-pulse-fill text-primary me-2 fs-5"></i>
+    <span class="fw-bold text-dark fs-6">WellTrack</span>
+  </div>
+
+  <!-- Navigation -->
+  <ul class="nav flex-column px-2 py-3 flex-grow-1 gap-1">
+
+    <!-- Dashboard -->
+    <li class="nav-item">
+      <a routerLink="/dashboard" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-grid-1x2 fs-6"></i>
+        <span class="small fw-medium">Dashboard</span>
+      </a>
+    </li>
+
+    <!-- Wellness — Member 2 -->
+    <li class="nav-item">
+      <a routerLink="/wellness" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-activity fs-6"></i>
+        <span class="small fw-medium">Wellness</span>
+      </a>
+    </li>
+
+    <!-- Participation — Member 3 -->
+    <li class="nav-item">
+      <a routerLink="/participation" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-bullseye fs-6"></i>
+        <span class="small fw-medium">Participation</span>
+      </a>
+    </li>
+
+    <!-- Engagement — Member 4 -->
+    <li class="nav-item">
+      <a routerLink="/engagement" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-bar-chart-line fs-6"></i>
+        <span class="small fw-medium">Engagement</span>
+      </a>
+    </li>
+
+    <!-- Compliance — HR & Admin only (Member 5) -->
+    @if (isHROrAdmin) {
+      <li class="nav-item">
+        <a routerLink="/compliance" routerLinkActive="active"
+           class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+          <i class="bi bi-shield-check fs-6"></i>
+          <span class="small fw-medium">Compliance</span>
+        </a>
+      </li>
+    }
+
+    <!-- Reporting — HR & Admin only (Member 6) -->
+    @if (isHROrAdmin) {
+      <li class="nav-item">
+        <a routerLink="/reporting" routerLinkActive="active"
+           class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+          <i class="bi bi-file-earmark-bar-graph fs-6"></i>
+          <span class="small fw-medium">Reporting</span>
+        </a>
+      </li>
+    }
+
+    <!-- Notifications — Member 7 -->
+    <li class="nav-item">
+      <a routerLink="/notifications" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-bell fs-6"></i>
+        <span class="small fw-medium">Notifications</span>
+      </a>
+    </li>
+
+    <!-- Profile — Member 1 -->
+    <li class="nav-item mt-auto">
+      <a routerLink="/identity/profile" routerLinkActive="active"
+         class="nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 text-secondary">
+        <i class="bi bi-person-circle fs-6"></i>
+        <span class="small fw-medium">My Profile</span>
+      </a>
+    </li>
+
+  </ul>
+
+  <!-- Footer version -->
+  <div class="px-4 py-3 border-top">
+    <span class="text-muted" style="font-size: 0.7rem;">WellTrack v1.0</span>
+  </div>
+
+</nav>

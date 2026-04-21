@@ -1,9 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { CommonModule }                 from '@angular/common';
+import { AuthService }                  from '../../../core/services/auth';
 
 @Component({
-  selector: 'app-sidebar',
-  imports: [],
+  selector:    'app-sidebar',
+  standalone:  true,
+  imports:     [RouterLink, RouterLinkActive, CommonModule],
   templateUrl: './sidebar.html',
-  styleUrl: './sidebar.scss',
+  styleUrl:    './sidebar.scss',
 })
-export class Sidebar {}
+export class Sidebar {
+  readonly auth = inject(AuthService);
+
+  get isHROrAdmin(): boolean { return this.auth.isHROrAdmin(); }
+  get isCoach():     boolean { return this.auth.isCoach();     }
+}

@@ -1,0 +1,126 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+// ─── Override Bootstrap CSS variables with WellTrack brand ────────
+:root {
+  --bs-primary:          #{$wt-primary};
+  --bs-primary-rgb:      16, 185, 129;
+  --bs-secondary:        #{$wt-secondary};
+  --bs-secondary-rgb:    59, 130, 246;
+  --bs-warning:          #{$wt-warning};
+  --bs-warning-rgb:      245, 158, 11;
+  --bs-danger:           #{$wt-danger};
+  --bs-danger-rgb:       239, 68, 68;
+  --bs-success:          #{$wt-success};
+  --bs-success-rgb:      16, 185, 129;
+  --bs-body-bg:          #{$wt-bg};
+  --bs-body-color:       #{$wt-dark};
+  --bs-border-radius:    0.75rem;
+  --bs-border-radius-lg: 1rem;
+}
+
+// ─── Global ───────────────────────────────────────────────────────
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: $font-family;
+  background-color: $wt-bg;
+  color: $wt-dark;
+}
+
+// ─── Bootstrap colour overrides ───────────────────────────────────
+.btn-primary {
+  background-color: $wt-primary  !important;
+  border-color:     $wt-primary  !important;
+  color: white !important;
+  &:hover, &:focus, &:active {
+    background-color: $wt-primary-dark !important;
+    border-color:     $wt-primary-dark !important;
+  }
+}
+
+.btn-outline-primary {
+  color:        $wt-primary !important;
+  border-color: $wt-primary !important;
+  &:hover {
+    background-color: $wt-primary !important;
+    color: white !important;
+  }
+}
+
+.text-primary    { color: $wt-primary !important; }
+.bg-primary      { background-color: $wt-primary !important; }
+.border-primary  { border-color: $wt-primary !important; }
+.progress-bar    { background-color: $wt-primary; }
+a                { color: $wt-primary; }
+
+// ─── Card defaults ────────────────────────────────────────────────
+.card {
+  border: 1px solid $wt-light-gray;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+// ─── Page shell ───────────────────────────────────────────────────
+.page-wrapper {
+  display: flex;
+  min-height: 100vh;
+  background-color: $wt-bg;
+}
+
+.sidebar-shell {
+  width: $sidebar-width;
+  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1040;
+  background: $wt-white;
+  border-right: 1px solid $wt-light-gray;
+
+  @media (max-width: 992px) {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    &.open { transform: translateX(0); }
+  }
+}
+
+.main-content {
+  flex: 1;
+  margin-left: $sidebar-width;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  @media (max-width: 992px) { margin-left: 0; }
+}
+
+.navbar-shell {
+  height: $navbar-height;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: $wt-white;
+  border-bottom: 1px solid $wt-light-gray;
+}
+
+.content-area {
+  @include page-padding;
+  flex: 1;
+}
+
+// ─── Soft background utilities ────────────────────────────────────
+.bg-primary-soft   { background: rgba(16, 185, 129, 0.10); }
+.bg-success-soft   { background: rgba(16, 185, 129, 0.10); }
+.bg-warning-soft   { background: rgba(245, 158, 11,  0.10); }
+.bg-danger-soft    { background: rgba(239, 68,  68,  0.10); }
+.bg-info-soft      { background: rgba(59,  130, 246, 0.10); }
+.bg-secondary-soft { background: rgba(107, 114, 128, 0.10); }
+
+// ─── Scrollbar ────────────────────────────────────────────────────
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: $wt-bg; }
+::-webkit-scrollbar-thumb { background: $wt-primary; border-radius: 3px; }
+
+// ─── Utility ──────────────────────────────────────────────────────
+.cursor-pointer { cursor: pointer; }
+.font-semibold  { font-weight: 600; }

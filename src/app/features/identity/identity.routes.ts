@@ -7,7 +7,7 @@ import { Routes } from '@angular/router';
 export const identityPublicRoutes: Routes = [
   // Example stub — replace with real login component:
   // { path: '', redirectTo: 'login', pathMatch: 'full' },
-  // { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login) },
+  { path: '', loadComponent: () => import('./pages/login/login').then(m => m.LoginComponent) },
 ];
 
 /**

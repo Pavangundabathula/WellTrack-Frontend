@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink }        from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { AuthService }       from '../core/services/auth';
-imports: [RouterLink]
+
 @Component({
   selector:    'app-dashboard',
   standalone:  true,

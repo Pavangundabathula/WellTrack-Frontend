@@ -1,0 +1,35 @@
+:host { display: block; }
+
+// ── Feedback card ────────────────────────────────────────────────────
+.feedback-card {
+  border-radius: 0.875rem !important;
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09) !important;
+    transform: translateY(-2px);
+  }
+}
+
+// ── Star display (read-only) ─────────────────────────────────────────
+.star-display {
+  display: flex;
+  align-items: center;
+}
+
+.star {
+  font-size: 1.4rem;
+  color: #E5E7EB;
+  line-height: 1;
+
+  &.filled { color: #F59E0B; }
+}
+
+// ── Comment text ─────────────────────────────────────────────────────
+.comment-text {
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

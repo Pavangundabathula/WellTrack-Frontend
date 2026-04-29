@@ -1,1 +1,61 @@
-<p>feedback-form works!</p>
+<div class="feedback-form card border-0 shadow-sm p-3">
+  <h6 class="mb-3 fw-semibold">
+    {{ isEdit ? 'Edit Feedback' : 'Submit Feedback' }}
+  </h6>
+
+  <!-- ── Star Rating ──────────────────────────────────────────── -->
+  <div class="mb-3">
+    <label class="form-label small text-muted mb-1">Rating</label>
+    <div class="star-row" (mouseleave)="clearHover()">
+      @for (s of stars; track s) {
+        <span
+          class="star"
+          [class.active]="isStarActive(s)"
+          (mouseenter)="setHover(s)"
+          (click)="setRating(s)"
+          role="button"
+          [attr.aria-label]="s + ' star'">&#9733;</span>
+      }
+    </div>
+    @if (rating > 0) {
+      <small class="text-muted">{{ rating }} / 5</small>
+    }
+  </div>
+
+  <!-- ── Comments ────────────────────────────────────────────── -->
+  <div class="mb-3">
+    <label class="form-label small text-muted mb-1">
+      Comments <span class="text-muted fw-normal">(optional)</span>
+    </label>
+    <textarea
+      class="form-control form-control-sm"
+      rows="3"
+      [(ngModel)]="comments"
+      placeholder="Share your thoughts about this program…">
+    </textarea>
+  </div>
+
+  <!-- ── Error ────────────────────────────────────────────────── -->
+  @if (error) {
+    <div class="alert alert-danger alert-sm py-1 px-2 small mb-2">{{ error }}</div>
+  }
+
+  <!-- ── Actions ─────────────────────────────────────────────── -->
+  <div class="d-flex gap-2">
+    <button
+      class="btn btn-primary btn-sm"
+      (click)="submit()"
+      [disabled]="saving">
+      @if (saving) {
+        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+      }
+      {{ isEdit ? 'Update' : 'Submit' }}
+    </button>
+    <button
+      class="btn btn-outline-secondary btn-sm"
+      (click)="cancel()"
+      [disabled]="saving">
+      Cancel
+    </button>
+  </div>
+</div>

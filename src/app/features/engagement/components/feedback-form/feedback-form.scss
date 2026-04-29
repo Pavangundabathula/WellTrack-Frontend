@@ -1,0 +1,29 @@
+:host { display: block; }
+
+.feedback-form {
+  border-radius: 0.75rem;
+}
+
+// ── Star rating ──────────────────────────────────────────────────────
+.star-row {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.star {
+  font-size: 1.8rem;
+  color: #E5E7EB;       // $wt-light-gray
+  cursor: pointer;
+  transition: color 0.1s ease, transform 0.1s ease;
+  user-select: none;
+  line-height: 1;
+
+  &.active {
+    color: #F59E0B;     // $wt-warning / amber
+    transform: scale(1.12);
+  }
+
+  &:hover {
+    transform: scale(1.15);
+  }
+}

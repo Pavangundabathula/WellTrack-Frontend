@@ -1,1 +1,121 @@
-<p>feedback works!</p>
+<div class="content-area">
+
+  <!-- ── Page header ──────────────────────────────────────────────── -->
+  <div class="mb-4">
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-chat-square-heart-fill text-primary me-2"></i>
+      My Feedback
+    </h4>
+    <p class="text-muted small mb-0 mt-1">
+      View, edit or delete feedback you've submitted for wellness programs.
+    </p>
+  </div>
+
+  <!-- ── Loading ──────────────────────────────────────────────────── -->
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading…</span>
+      </div>
+      <p class="text-muted mt-2 small">Loading your feedback…</p>
+    </div>
+  }
+
+  <!-- ── Error ────────────────────────────────────────────────────── -->
+  @if (error && !loading) {
+    <div class="alert alert-danger d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+    </div>
+  }
+
+  <!-- ── Empty state ──────────────────────────────────────────────── -->
+  @if (!loading && feedbacks.length === 0 && !error) {
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-chat-square display-3 d-block mb-3 opacity-25"></i>
+      <p class="mb-0">You haven't submitted any feedback yet.</p>
+      <p class="small">Join a wellness program and share your experience!</p>
+    </div>
+  }
+
+  <!-- ── Feedback cards ───────────────────────────────────────────── -->
+  @if (!loading && feedbacks.length > 0) {
+    <div class="row row-cols-1 row-cols-lg-2 g-4">
+      @for (fb of feedbacks; track fb.id) {
+        <div class="col">
+          <div class="card border-0 shadow-sm feedback-card h-100">
+
+            <!-- Card header -->
+            <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
+              <div>
+                <span class="badge bg-secondary-soft text-secondary font-monospace small">
+                  {{ shortId(fb.programID) }}
+                </span>
+                <p class="text-muted small mb-0 mt-1">Program</p>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <!-- Edit button — hidden when editing this card -->
+                @if (editingId !== fb.id) {
+                  <button
+                    class="btn btn-outline-primary btn-sm"
+                    (click)="startEdit(fb.id)"
+                    title="Edit this feedback">
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                  <button
+                    class="btn btn-outline-danger btn-sm"
+                    (click)="delete(fb)"
+                    [disabled]="deletingId === fb.id"
+                    title="Delete this feedback">
+                    @if (deletingId === fb.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-trash-fill"></i>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="card-body">
+              <!-- ── Normal view ──────────────────────────────── -->
+              @if (editingId !== fb.id) {
+                <!-- Star display -->
+                <div class="star-display mb-2">
+                  @for (s of stars; track s) {
+                    <span class="star" [class.filled]="isStarFilled(fb.rating, s)">&#9733;</span>
+                  }
+                  <span class="ms-2 text-muted small">{{ fb.rating }} / 5</span>
+                </div>
+
+                <!-- Comments -->
+                @if (fb.comments) {
+                  <p class="text-dark small mb-0 comment-text">{{ fb.comments }}</p>
+                } @else {
+                  <p class="text-muted small fst-italic mb-0">No comments provided.</p>
+                }
+              }
+
+              <!-- ── Inline edit form ───────────────────────── -->
+              @if (editingId === fb.id) {
+                <app-feedback-form
+                  [programId]="fb.programID"
+                  [existingFeedback]="fb"
+                  (submitted)="onFeedbackUpdated()"
+                  (cancelled)="cancelEdit()">
+                </app-feedback-form>
+              }
+            </div>
+
+            @if (editingId !== fb.id) {
+              <div class="card-footer bg-transparent border-top text-muted small">
+                <i class="bi bi-calendar3 me-1"></i>
+                Submitted {{ formatDate(fb.date) }}
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>

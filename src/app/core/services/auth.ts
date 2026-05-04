@@ -5,37 +5,14 @@ import { Observable, tap } from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
-
-// ─── Request / Response shapes ────────────────────────────────────
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface LoginResponse {
-  token: string;
-  userId: string;
-  role: string;
-  name: string;
-}
-
-// ─── JWT payload — matches your .NET AuthService claims ───────────
-interface JwtPayload {
-  sub?: string;
-  exp: number;
-  name?: string;
-  role?: string;
-  // ASP.NET Core long-form claim names
-  'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'?: string;
-  'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'?: string;
-  'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'?: string;
-}
+import { JwtPayload } from '../models/jwt-payload.model';
+import { LoginRequest, LoginResponse } from '../../features/identity/models/login.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly TOKEN_KEY = 'welltrack_token';
-  private readonly http     = inject(HttpClient);
-  private readonly router   = inject(Router);
+  private readonly http      = inject(HttpClient);
+  private readonly router    = inject(Router);
 
   // ─── Auth actions ────────────────────────────────────────────────
   login(credentials: LoginRequest): Observable<ApiResponse<LoginResponse>> {
@@ -47,20 +24,32 @@ export class AuthService {
       .pipe(
         tap((res) => {
           if (res.succeeded && res.data?.token) {
-            localStorage.setItem(this.TOKEN_KEY, res.data.token);
+            this.setCookie(this.TOKEN_KEY, res.data.token, 8);
           }
         })
       );
   }
 
   logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
+    // Always delete cookie locally (so user is logged out even if API fails)
+    // Then fire the API call to record the audit log on backend
+    this.http
+      .post<ApiResponse<string>>(`${environment.apiUrl}/api/v1/auth/logout`, {})
+      .subscribe({
+        next:     () => this.finishLogout(),
+        error:    () => this.finishLogout(),  // even if API fails, log out locally
+        complete: () => { /* handled above */ }
+      });
+  }
+
+  private finishLogout(): void {
+    this.deleteCookie(this.TOKEN_KEY);
     this.router.navigate(['/login']);
   }
 
   // ─── Token helpers ───────────────────────────────────────────────
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return this.getCookie(this.TOKEN_KEY);
   }
 
   isLoggedIn(): boolean {
@@ -117,4 +106,28 @@ export class AuthService {
   isCoach():    boolean { return this.getCurrentRole() === 'Coach';    }
   isEmployee(): boolean { return this.getCurrentRole() === 'Employee'; }
   isAdmin():    boolean { return this.getCurrentRole() === 'Admin';    }
+
+  // ─── Cookie helpers ──────────────────────────────────────────────
+  private setCookie(name: string, value: string, hours: number): void {
+    const expires = new Date();
+    expires.setTime(expires.getTime() + hours * 60 * 60 * 1000);
+
+    const secureFlag = environment.production ? ';Secure' : '';
+
+    document.cookie =
+      `${name}=${encodeURIComponent(value)}` +
+      `;expires=${expires.toUTCString()}` +
+      `;path=/` +
+      `;SameSite=Strict` +
+      secureFlag;
+  }
+
+  private getCookie(name: string): string | null {
+    const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
+    return match ? decodeURIComponent(match[2]) : null;
+  }
+
+  private deleteCookie(name: string): void {
+    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Strict`;
+  }
 }

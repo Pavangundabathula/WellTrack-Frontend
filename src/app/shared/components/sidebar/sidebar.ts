@@ -49,8 +49,7 @@ export class Sidebar {
             title: 'Programs',
             links: [
               { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' },
-              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' },
-              { label: 'Sessions',   icon: 'bi-calendar-week',  route: '/wellness/sessions' }
+              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' }
             ]
           },
           {
@@ -75,8 +74,7 @@ export class Sidebar {
             title: 'Wellness Programs',
             links: [
               { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' },
-              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' },
-              { label: 'Sessions',   icon: 'bi-calendar-week',  route: '/wellness/sessions' }
+              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' }
             ]
           },
           {
@@ -106,8 +104,7 @@ export class Sidebar {
           {
             title: 'My Work',
             links: [
-              { label: 'My Sessions', icon: 'bi-calendar-week', route: '/wellness/sessions' },
-              { label: 'Activities',  icon: 'bi-list-task',     route: '/wellness/activities' }
+              { label: 'My Activities', icon: 'bi-list-task', route: '/wellness/activities' }
             ]
           },
           {

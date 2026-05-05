@@ -1,5 +1,23 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
+
+// Local-time "YYYY-MM-DDTHH:mm" string of "now" for datetime-local [min].
+function nowIsoMinute(): string {
+  const d = new Date();
+  d.setSeconds(0, 0);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${dd}T${hh}:${mm}`;
+}
+
+function notInPastDateTime(control: AbstractControl): ValidationErrors | null {
+  const v = control.value;
+  if (!v) return null;
+  return new Date(v).getTime() < Date.now() ? { pastDate: true } : null;
+}
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivityService } from '../../services/activity';
@@ -7,13 +25,14 @@ import { ProgramService } from '../../services/program';
 import { UserAdminService } from '../../../identity/services/user-admin';
 import { UserProfile } from '../../../identity/models/user.model';
 import { ActivityDto, ActivityMode } from '../../models/activity.model';
+import { DatePicker } from '../../../../shared/components/date-picker/date-picker';
 
 export type ActivityModalMode = 'create' | 'edit' | 'assign-coach';
 
 @Component({
   selector: 'app-activity-form-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, DatePicker],
   templateUrl: './activity-form-modal.html',
 })
 export class ActivityFormModal implements OnInit {
@@ -31,6 +50,7 @@ export class ActivityFormModal implements OnInit {
   error          = signal<string | null>(null);
   loadingCoaches = signal(false);
   coaches        = signal<UserProfile[]>([]);
+  nowMin         = nowIsoMinute();
 
   activityTypes = ['Yoga', 'Running', 'Workshop', 'Meditation', 'HIIT', 'Cycling', 'Swimming', 'Nutrition', 'Other'];
 
@@ -52,7 +72,7 @@ export class ActivityFormModal implements OnInit {
     title:             ['', [Validators.required, Validators.maxLength(200)]],
     description:       ['', [Validators.required, Validators.maxLength(1000)]],
     type:              ['', Validators.required],
-    date:              ['', Validators.required],
+    date:              ['', [Validators.required, notInPastDateTime]],
     duration:          [60, [Validators.required, Validators.min(1)]],
     maxParticipants:   [30, [Validators.required, Validators.min(1)]],
     mode:              ['Offline' as ActivityMode, Validators.required],
@@ -77,6 +97,12 @@ export class ActivityFormModal implements OnInit {
       this.programService.loadPrograms().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     }
     this.loadCoaches();
+
+    // In edit mode allow keeping the existing date (it might already be in the past).
+    if (this.mode === 'edit') {
+      this.createForm.controls.date.removeValidators(notInPastDateTime);
+      this.createForm.controls.date.updateValueAndValidity({ emitEvent: false });
+    }
 
     // Pre-fill the form when editing an existing activity.
     if (this.mode === 'edit' && this.activity) {

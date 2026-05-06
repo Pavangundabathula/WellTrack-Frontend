@@ -15,48 +15,78 @@
   <!-- Stat cards row -->
   <div class="row g-3 mb-4">
 
+    <!-- Active Goals -->
     <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
+      <a routerLink="/participation/goals"
+         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block">
         <div class="d-flex align-items-center gap-3">
           <div class="stat-icon rounded-3 bg-success-subtle d-flex align-items-center justify-content-center">
             <i class="bi bi-bullseye text-success fs-5"></i>
           </div>
           <div>
             <p class="mb-0 text-muted" style="font-size: 0.75rem;">Active Goals</p>
-            <h5 class="mb-0 fw-bold">—</h5>
+            @if (goalService.loading()) {
+              <div class="spinner-border spinner-border-sm text-success mt-1" style="width:1rem;height:1rem;"></div>
+            } @else {
+              <h5 class="mb-0 fw-bold text-dark">{{ goalService.activeGoals().length }}</h5>
+            }
           </div>
         </div>
-      </div>
+        <p class="mb-0 text-muted mt-2" style="font-size: 0.7rem;">
+          {{ goalService.totalCount() }} total &nbsp;·&nbsp;
+          {{ goalService.completedGoals().length }} completed
+        </p>
+      </a>
     </div>
 
+    <!-- Activities Joined -->
     <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
+      <a routerLink="/participation"
+         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block">
         <div class="d-flex align-items-center gap-3">
           <div class="stat-icon rounded-3 bg-primary-subtle d-flex align-items-center justify-content-center">
             <i class="bi bi-activity text-primary fs-5"></i>
           </div>
           <div>
-            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Programs Enrolled</p>
-            <h5 class="mb-0 fw-bold">—</h5>
+            <p class="mb-0 text-muted" style="font-size: 0.75rem;">Activities Joined</p>
+            @if (participationService.loading()) {
+              <div class="spinner-border spinner-border-sm text-primary mt-1" style="width:1rem;height:1rem;"></div>
+            } @else {
+              <h5 class="mb-0 fw-bold text-dark">{{ participationService.totalCount() }}</h5>
+            }
           </div>
         </div>
-      </div>
+        <p class="mb-0 text-muted mt-2" style="font-size: 0.7rem;">
+          {{ participationService.completedCount() }} completed &nbsp;·&nbsp;
+          {{ participationService.activeCount() }} active
+        </p>
+      </a>
     </div>
 
+    <!-- Activities Done -->
     <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
+      <a routerLink="/participation"
+         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block">
         <div class="d-flex align-items-center gap-3">
           <div class="stat-icon rounded-3 bg-warning-subtle d-flex align-items-center justify-content-center">
             <i class="bi bi-bar-chart-line text-warning fs-5"></i>
           </div>
           <div>
             <p class="mb-0 text-muted" style="font-size: 0.75rem;">Activities Done</p>
-            <h5 class="mb-0 fw-bold">—</h5>
+            @if (participationService.loading()) {
+              <div class="spinner-border spinner-border-sm text-warning mt-1" style="width:1rem;height:1rem;"></div>
+            } @else {
+              <h5 class="mb-0 fw-bold text-dark">{{ participationService.completedCount() }}</h5>
+            }
           </div>
         </div>
-      </div>
+        <p class="mb-0 text-muted mt-2" style="font-size: 0.7rem;">
+          {{ participationService.totalCount() }} total joined
+        </p>
+      </a>
     </div>
 
+    <!-- Notifications placeholder -->
     <div class="col-6 col-md-3">
       <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
         <div class="d-flex align-items-center gap-3">
@@ -65,13 +95,63 @@
           </div>
           <div>
             <p class="mb-0 text-muted" style="font-size: 0.75rem;">Notifications</p>
-            <h5 class="mb-0 fw-bold">—</h5>
+            <h5 class="mb-0 fw-bold text-dark">0</h5>
           </div>
         </div>
+        <p class="mb-0 text-muted mt-2" style="font-size: 0.7rem;">Coming soon</p>
       </div>
     </div>
 
   </div>
+
+  <!-- ── HR Compliance Alerts ─────────────────────────────────────────────── -->
+  @if (isHR) {
+    <div class="mb-4">
+
+      @if (complianceSvc.recordsLoading()) {
+        <div class="card border-0 shadow-sm rounded-4 p-3 d-flex flex-row align-items-center gap-3">
+          <div class="spinner-border spinner-border-sm text-danger"></div>
+          <span class="small text-muted">Loading compliance alerts…</span>
+        </div>
+      } @else if (openIssues().length === 0) {
+        <div class="card border-0 shadow-sm rounded-4 p-3 d-flex flex-row align-items-center gap-3 bg-success-subtle">
+          <i class="bi bi-check-circle-fill text-success fs-5"></i>
+          <span class="small fw-medium text-success">No open compliance issues — all programs are clear.</span>
+        </div>
+      } @else {
+
+        <!-- Compact summary banner -->
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+          <div class="px-4 py-3 d-flex align-items-center justify-content-between flex-wrap gap-2"
+               style="background: linear-gradient(135deg, #fff5f5, #ffe4e4);">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 bg-danger d-flex align-items-center justify-content-center"
+                   style="width:40px;height:40px;flex-shrink:0;">
+                <i class="bi bi-exclamation-triangle-fill text-white fs-6"></i>
+              </div>
+              <div>
+                <p class="mb-0 fw-bold small text-danger">
+                  {{ openIssues().length }} open compliance issue{{ openIssues().length > 1 ? 's' : '' }}
+                </p>
+                <p class="mb-0 text-muted" style="font-size:0.72rem;">
+                  {{ issuesByProgram().length }} program{{ issuesByProgram().length > 1 ? 's' : '' }} affected
+                  &nbsp;·&nbsp;
+                  {{ openIssues().filter(r => r.severity === 'Critical' || r.severity === 'High').length }} critical/high
+                </p>
+              </div>
+            </div>
+            <a routerLink="/dashboard/affected-programs"
+               class="btn btn-sm btn-outline-danger rounded-3 px-3 fw-semibold"
+               style="font-size:0.8rem;">
+              <i class="bi bi-arrow-right me-1"></i>View Affected Programs
+            </a>
+          </div>
+
+        </div>
+
+      }
+    </div>
+  }
 
   <!-- Quick Actions -->
   <div class="mb-4">
@@ -91,7 +171,7 @@
     </div>
   </div>
 
-  <!-- Admin/HR section -->
+  <!-- Admin section -->
   @if (isHROrAdmin) {
     <div class="mb-4">
       <h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.08em;">

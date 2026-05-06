@@ -11,6 +11,7 @@ import { ProgramCard } from '../../components/program-card/program-card';
 import { ProgramFormModal } from '../../components/program-form-modal/program-form-modal';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 import { ProgramDto } from '../../models/program.model';
+import { ComplianceService } from '../../../compliance/services/compliance';
 
 // Backend StatusType enum: Active=1, Inactive=2, Pending=3, Completed=4, Cancelled=5, Archived=6
 function normalizeStatus(status: any): string {
@@ -29,11 +30,40 @@ function normalizeStatus(status: any): string {
   styleUrl: './programs.scss',
 })
 export class Programs implements OnInit {
-  protected programService = inject(ProgramService);
-  private auth             = inject(AuthService);
-  private toast            = inject(ToastService);
-  private router           = inject(Router);
-  private destroyRef       = inject(DestroyRef);
+  protected programService    = inject(ProgramService);
+  protected complianceSvc     = inject(ComplianceService);
+  private auth                = inject(AuthService);
+  private toast               = inject(ToastService);
+  private router              = inject(Router);
+  private destroyRef          = inject(DestroyRef);
+
+  issuesPerProgram = computed(() => {
+    const map: Record<string, number> = {};
+    this.complianceSvc.records()
+      .filter(r => r.status !== 'Closed')
+      .forEach(r => { map[r.programId] = (map[r.programId] ?? 0) + 1; });
+    return map;
+  });
+
+  selectedProgramId = signal<string | null>(null);
+
+  openIssues = computed(() => {
+    const id = this.selectedProgramId();
+    if (!id) return [];
+    return this.complianceSvc.records().filter(r => r.programId === id && r.status !== 'Closed');
+  });
+
+  viewIssues(programId: string): void {
+    this.selectedProgramId.set(this.selectedProgramId() === programId ? null : programId);
+  }
+
+  resolveIssue(id: string, status: string): void {
+    this.complianceSvc.resolveIssue(id, status);
+  }
+
+  severityColor(s: string): string {
+    return { Low: 'success', Medium: 'warning', High: 'danger', Critical: 'dark' }[s] ?? 'secondary';
+  }
 
   goToActivities(program: ProgramDto): void {
     this.router.navigate(['/wellness/activities'], { queryParams: { programId: program.id } });
@@ -60,6 +90,7 @@ export class Programs implements OnInit {
 
   ngOnInit(): void {
     this.fetchPrograms();
+    if (this.complianceSvc.records().length === 0) this.complianceSvc.loadRecords();
   }
 
   fetchPrograms(): void {

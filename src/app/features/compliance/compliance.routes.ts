@@ -1,15 +1,17 @@
 import { Routes } from '@angular/router';
 
-/**
- * Compliance module routes — loaded inside MainLayout.
- * Protected: HR & Admin roles only (roleGuard applied in app.routes.ts).
- * Member 5: Add your compliance pages here.
- * Path prefix: /compliance/...
- *
- * API endpoints (reference):
- *   GET  /api/v1/compliance
- *   POST /api/v1/compliance
- */
 export const complianceRoutes: Routes = [
-  // { path: '', loadComponent: () => import('./pages/compliance-list/compliance-list').then(m => m.ComplianceList) },
+  { path: '', redirectTo: 'records', pathMatch: 'full' },
+  {
+    path: 'policies',
+    loadComponent: () => import('./pages/policies/policies').then(m => m.Policies)
+  },
+  {
+    path: 'records',
+    loadComponent: () => import('./pages/compliance-records/compliance-records').then(m => m.ComplianceRecords)
+  },
+  {
+    path: 'audits',
+    loadComponent: () => import('./pages/audit-logs/audit-logs').then(m => m.AuditLogs)
+  },
 ];

@@ -40,7 +40,7 @@ export class LoginComponent {
     this.error.set(null);
 
     const credentials = this.form.getRawValue() as LoginRequest;
-
+    
     this.auth.login(credentials).subscribe({
       next: (res) => {
         if (res.succeeded) {

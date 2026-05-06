@@ -1,1 +1,125 @@
-<p>goal-card works!</p>
+<div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+
+  <!-- Top Row — Status Badge + Actions -->
+  <div class="d-flex align-items-start justify-content-between mb-3">
+
+    <app-status-badge [status]="goal.status"></app-status-badge>
+
+    <div class="d-flex gap-2">
+
+      <!-- Delete — only for Active goals -->
+      @if (canDelete) {
+        <button class="btn btn-sm btn-outline-danger rounded-3 px-2"
+                (click)="onDeleteClick()">
+          <i class="bi bi-trash me-1"></i>Delete
+        </button>
+      }
+
+    </div>
+  </div>
+
+  <!-- Description -->
+  <h6 class="fw-semibold mb-3 text-dark">{{ goal.description }}</h6>
+
+  <!-- Progress Bar — showText false because we show our own row below -->
+  <div class="mb-1">
+    <app-progress-bar
+      [value]="goal.progressPercentage"
+      [showText]="false">
+    </app-progress-bar>
+  </div>
+
+  <!-- Progress Numbers Row -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted" style="font-size: 0.75rem;">
+      {{ goal.currentValue }} / {{ goal.targetValue }}
+    </span>
+    <span class="fw-semibold small">
+      {{ goal.progressPercentage | number:'1.0-0' }}%
+    </span>
+  </div>
+
+  <!-- Divider -->
+  <hr class="my-2">
+
+  <!-- Dates -->
+  <div class="d-flex justify-content-between mb-3">
+    <div>
+      <p class="mb-0 text-muted" style="font-size: 0.7rem;">Start Date</p>
+      <p class="mb-0 small fw-medium">{{ goal.startDate | date:'mediumDate' }}</p>
+    </div>
+    <div class="text-end">
+      <p class="mb-0 text-muted" style="font-size: 0.7rem;">End Date</p>
+      <p class="mb-0 small fw-medium">{{ goal.endDate | date:'mediumDate' }}</p>
+    </div>
+  </div>
+
+  <!-- Extend Deadline — only when Active -->
+  @if (canExtend) {
+    @if (showExtendInput) {
+      <div class="d-flex gap-2 align-items-center mb-2">
+        <input type="date"
+               class="form-control form-control-sm rounded-3"
+               [(ngModel)]="newEndDate"
+               [min]="todayStr">
+        <button class="btn btn-sm btn-primary rounded-3 px-3"
+                (click)="saveEndDate()">
+          Save
+        </button>
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                (click)="showExtendInput = false">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    } @else {
+      <button class="btn btn-sm btn-outline-primary w-100 rounded-3 mb-2"
+              (click)="showExtendInput = true">
+        <i class="bi bi-calendar-plus me-1"></i>Extend Deadline
+      </button>
+    }
+  }
+
+  <!-- Update Progress — only when Active -->
+  @if (canUpdateProgress) {
+    @if (showProgressInput) {
+
+      <!-- Inline input form -->
+      <div class="d-flex gap-2 align-items-center">
+        <input #progressInput
+               type="number"
+               class="form-control form-control-sm rounded-3"
+               [placeholder]="'Current: ' + goal.currentValue"
+               min="0"
+               [max]="goal.targetValue">
+        <button class="btn btn-sm btn-success rounded-3 px-3"
+                (click)="saveProgress(progressInput.value)">
+          Save
+        </button>
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                (click)="showProgressInput = false">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+
+    } @else {
+
+      <!-- Toggle button -->
+      <button class="btn btn-sm btn-outline-success w-100 rounded-3"
+              (click)="showProgressInput = true">
+        <i class="bi bi-arrow-up-circle me-1"></i>
+        Update Progress
+      </button>
+
+    }
+  }
+
+  <!-- Completed / Cancelled — read only notice -->
+  @if (goal.status === 'Completed') {
+    <div class="text-center mt-1">
+      <span class="text-muted" style="font-size: 0.72rem;">
+        <i class="bi bi-lock-fill me-1"></i>Goal closed
+      </span>
+    </div>
+  }
+
+</div>

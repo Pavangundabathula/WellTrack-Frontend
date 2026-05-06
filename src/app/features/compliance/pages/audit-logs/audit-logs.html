@@ -1,1 +1,96 @@
-<p>audit-logs works!</p>
+<div>
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Audits</h4>
+      <p class="text-muted small mb-0">{{ svc.draftCount() }} draft{{ svc.draftCount() !== 1 ? 's' : '' }} in progress</p>
+    </div>
+    <button class="btn btn-primary btn-sm rounded-3 px-3" (click)="openForm()">
+      <i class="bi bi-plus-lg me-1"></i> New Audit
+    </button>
+  </div>
+
+  <!-- Inline create form -->
+  @if (showForm()) {
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Create Audit Draft</h6>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-medium">Scope <span class="text-danger">*</span></label>
+          <input class="form-control form-control-sm rounded-3" [(ngModel)]="scope"
+                 placeholder="e.g. Q2 Safety Compliance Review">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-medium">Initial Findings <span class="text-muted">(optional)</span></label>
+          <input class="form-control form-control-sm rounded-3" [(ngModel)]="findings"
+                 placeholder="Any initial observations…">
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary btn-sm rounded-3 px-3" (click)="submit()"
+                [disabled]="svc.auditsLoading()">
+          @if (svc.auditsLoading()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+          Create Draft
+        </button>
+        <button class="btn btn-outline-secondary btn-sm rounded-3 px-3" (click)="closeForm()">Cancel</button>
+      </div>
+    </div>
+  }
+
+  <!-- Audit cards -->
+  @if (svc.auditsLoading() && svc.audits().length === 0) {
+    <div class="text-center py-5 text-muted">
+      <div class="spinner-border spinner-border-sm me-2"></div> Loading audits…
+    </div>
+  } @else if (svc.audits().length === 0) {
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-shield-check fs-2 d-block mb-2"></i>
+      No audits yet. Click <strong>New Audit</strong> to start one.
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (a of svc.audits(); track a.id) {
+        <div class="col-md-6 col-lg-4">
+          <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+
+            <!-- Status badge + date -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="badge rounded-pill px-3 py-1 bg-{{ statusColor(a.status) }}-subtle text-{{ statusColor(a.status) }} fw-semibold">
+                {{ a.status }}
+              </span>
+              <span class="text-muted" style="font-size:0.7rem;">{{ a.date | date:'mediumDate' }}</span>
+            </div>
+
+            <!-- Scope -->
+            <p class="fw-semibold mb-1 small">{{ a.scope }}</p>
+
+            @if (a.findings) {
+              <p class="text-muted mb-2" style="font-size:0.75rem;">
+                <i class="bi bi-search me-1"></i>{{ a.findings }}
+              </p>
+            }
+
+            @if (a.rejectionReason) {
+              <p class="text-danger mb-2" style="font-size:0.75rem;">
+                <i class="bi bi-x-circle me-1"></i>{{ a.rejectionReason }}
+              </p>
+            }
+
+            <!-- Next Step button -->
+            @if (nextStepLabel(a.status)) {
+              <div class="mt-auto pt-3 border-top">
+                <button class="btn btn-outline-primary btn-sm rounded-3 w-100"
+                        (click)="nextStep(a.id, a.status)">
+                  {{ nextStepLabel(a.status) }} →
+                </button>
+              </div>
+            }
+
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>

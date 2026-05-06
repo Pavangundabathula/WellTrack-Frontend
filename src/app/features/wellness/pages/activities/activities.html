@@ -109,9 +109,17 @@
                 <div class="activity-icon-wrap">
                   <i class="bi" [ngClass]="typeIcon(a.type)"></i>
                 </div>
-                <span class="badge px-2 py-1 small" [ngClass]="statusClass(a.status)">
-                  {{ statusLabel(a.status) }}
-                </span>
+                <div class="d-flex align-items-center gap-2">
+                  @if (issuesPerActivity()[a.id]) {
+                    <span class="badge bg-danger-subtle text-danger px-2 py-1 small"
+                          title="{{ issuesPerActivity()[a.id] }} open compliance issue(s)">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ issuesPerActivity()[a.id] }}
+                    </span>
+                  }
+                  <span class="badge px-2 py-1 small" [ngClass]="statusClass(a.status)">
+                    {{ statusLabel(a.status) }}
+                  </span>
+                </div>
               </div>
 
               <!-- Title + program -->

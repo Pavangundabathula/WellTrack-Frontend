@@ -39,6 +39,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./dashboard/dashboard').then((m) => m.Dashboard),
       },
+      {
+        path: 'dashboard/affected-programs',
+        canActivate: [roleGuard],
+        data: { roles: ['HR', 'Admin'] },
+        loadComponent: () =>
+          import('./dashboard/affected-programs/affected-programs').then((m) => m.AffectedPrograms),
+      },
 
       // Identity protected pages (profile, user management) — Member 1
       {
@@ -72,11 +79,11 @@ export const routes: Routes = [
             .then((m) => m.engagementRoutes),
       },
 
-      // Compliance — Member 5 (HR + Admin only)
+      // Compliance — HR, Admin, ComplianceOfficer
       {
         path: 'compliance',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'HR'] },
+        data: { roles: ['Admin', 'ComplianceOfficer'] },
         loadChildren: () =>
           import('./features/compliance/compliance.routes')
             .then((m) => m.complianceRoutes),
@@ -86,7 +93,7 @@ export const routes: Routes = [
       {
         path: 'reporting',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'HR'] },
+        data: { roles: ['Admin', 'HR', 'ComplianceOfficer'] },
         loadChildren: () =>
           import('./features/reporting/reporting.routes')
             .then((m) => m.reportingRoutes),

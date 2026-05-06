@@ -53,11 +53,18 @@ export class Sidebar {
             ]
           },
           {
+            title: 'Compliance',
+            links: [
+              { label: 'Policies', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Audits',   icon: 'bi-shield-check',      route: '/compliance/audits'   },
+              { label: 'Records',  icon: 'bi-clipboard-check',   route: '/compliance/records'  }
+            ]
+          },
+          {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up',     route: '/reporting' },
-              { label: 'Compliance',    icon: 'bi-clipboard-check', route: '/compliance' },
-              { label: 'Notifications', icon: 'bi-bell',         route: '/notifications' }
+              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'      },
+              { label: 'Notifications', icon: 'bi-bell',     route: '/notifications'  }
             ]
           }
         ];
@@ -87,7 +94,7 @@ export class Sidebar {
           {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting' },
+              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'     },
               { label: 'Notifications', icon: 'bi-bell',     route: '/notifications' }
             ]
           }
@@ -110,9 +117,8 @@ export class Sidebar {
           {
             title: 'Engagement',
             links: [
-              { label: 'Recommendations', icon: 'bi-lightbulb', route: '/participation/recommendations' },
-              { label: 'Feedback',        icon: 'bi-chat-dots', route: '/engagement/feedback' },
-              { label: 'Notifications',   icon: 'bi-bell',      route: '/notifications' }
+              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' },
+              { label: 'Notifications', icon: 'bi-bell',      route: '/notifications' }
             ]
           }
         ];
@@ -161,9 +167,8 @@ export class Sidebar {
           {
             title: 'My Progress',
             links: [
-              { label: 'My Goals',         icon: 'bi-bullseye',  route: '/participation/goals' },
-              { label: 'My Participation', icon: 'bi-activity',  route: '/participation/my' },
-              { label: 'Recommendations',  icon: 'bi-lightbulb', route: '/participation/recommendations' }
+              { label: 'My Goals',         icon: 'bi-bullseye', route: '/participation/goals' },
+              { label: 'My Participation', icon: 'bi-activity', route: '/participation/my' }
             ]
           },
           {

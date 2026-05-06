@@ -13,6 +13,8 @@ import { AttendanceModal } from '../../components/attendance-modal/attendance-mo
 import { ResourceModal } from '../../components/resource-modal/resource-modal';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 import { ActivityDto } from '../../models/activity.model';
+import { ParticipationService } from '../../../../features/participation/services/participation';
+import { ComplianceService } from '../../../compliance/services/compliance';
 
 // StatusType: Active=1, Inactive=2, Pending=3, Completed=4, Cancelled=5, Archived=6
 // In our flow: Active=Scheduled (default), Pending=InProgress, Completed=Done, Cancelled.
@@ -34,13 +36,23 @@ type ConfirmAction = 'complete' | 'cancel' | 'start';
   styleUrl: './activities.scss',
 })
 export class Activities implements OnInit {
-  protected activityService = inject(ActivityService);
-  protected programService  = inject(ProgramService);
-  private auth              = inject(AuthService);
-  private toast             = inject(ToastService);
-  private router            = inject(Router);
-  private route             = inject(ActivatedRoute);
-  private destroyRef        = inject(DestroyRef);
+  protected activityService  = inject(ActivityService);
+  protected programService   = inject(ProgramService);
+  private auth               = inject(AuthService);
+  private toast              = inject(ToastService);
+  private router             = inject(Router);
+  private route              = inject(ActivatedRoute);
+  private destroyRef         = inject(DestroyRef);
+  private participationSvc   = inject(ParticipationService);
+  protected complianceSvc    = inject(ComplianceService);
+
+  issuesPerActivity = computed(() => {
+    const map: Record<string, number> = {};
+    this.complianceSvc.records()
+      .filter(r => r.status !== 'Closed' && r.activityId)
+      .forEach(r => { map[r.activityId!] = (map[r.activityId!] ?? 0) + 1; });
+    return map;
+  });
 
   loading          = signal(false);
   searchTerm       = signal('');
@@ -101,10 +113,10 @@ export class Activities implements OnInit {
   });
 
   ngOnInit(): void {
-    // Pre-fill program filter from ?programId=...
     const programId = this.route.snapshot.queryParamMap.get('programId');
     if (programId) this.programFilter.set(programId);
     this.fetchAll();
+    if (this.complianceSvc.records().length === 0) this.complianceSvc.loadRecords();
   }
 
   fetchAll(): void {
@@ -217,7 +229,7 @@ export class Activities implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success('Joined activity.');
-          // For Online, take them straight to the video. For Offline, just refresh.
+          this.participationSvc.joinActivity(a.programID, a.id, a.title);
           if (a.mode === 'Online') {
             this.router.navigate(['/wellness/activities', a.id]);
           } else {
@@ -257,7 +269,10 @@ export class Activities implements OnInit {
       this.activityService.join(a.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next:  () => this.router.navigate(['/wellness/activities', a.id]),
+          next: () => {
+            this.participationSvc.joinActivity(a.programID, a.id, a.title);
+            this.router.navigate(['/wellness/activities', a.id]);
+          },
           error: (err) => this.toast.error(err.message ?? 'Failed to join.')
         });
     } else {

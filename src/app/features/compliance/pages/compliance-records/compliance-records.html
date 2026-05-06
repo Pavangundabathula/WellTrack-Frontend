@@ -1,1 +1,146 @@
-<p>compliance-records works!</p>
+<div>
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Compliance Records</h4>
+      <p class="text-muted small mb-0">{{ svc.openCount() }} open issues</p>
+    </div>
+    <button class="btn btn-primary btn-sm rounded-3 px-3" (click)="openForm()">
+      <i class="bi bi-plus-lg me-1"></i> Report Issue
+    </button>
+  </div>
+
+  <!-- Inline create form -->
+  @if (showForm()) {
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Report a Compliance Issue</h6>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label small fw-medium">Issue Type <span class="text-danger">*</span></label>
+          <input class="form-control form-control-sm rounded-3" [(ngModel)]="form.issueType"
+                 placeholder="e.g. Safety Violation">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-medium">Severity</label>
+          <select class="form-select form-select-sm rounded-3" [(ngModel)]="form.severity">
+            @for (s of severities; track s) { <option [value]="s">{{ s }}</option> }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-medium">Program <span class="text-danger">*</span></label>
+          <select class="form-select form-select-sm rounded-3" [(ngModel)]="form.programId"
+                  (ngModelChange)="onProgramChange($event)">
+            <option value="" disabled>Select a program…</option>
+            @for (p of programSvc.programs(); track p.id) {
+              <option [value]="p.id">{{ p.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-medium">Activity</label>
+          <select class="form-select form-select-sm rounded-3" [(ngModel)]="form.activityId"
+                  [disabled]="!form.programId">
+            <option [value]="null">— None / General —</option>
+            @for (a of programActivities; track a.id) {
+              <option [value]="a.id">{{ a.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-medium">Policy <span class="text-danger">*</span></label>
+          <select class="form-select form-select-sm rounded-3" [(ngModel)]="form.policyId">
+            <option value="" disabled>Select a policy…</option>
+            @for (p of svc.policies(); track p.id) {
+              <option [value]="p.id">{{ p.policyName }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-medium">Notes</label>
+          <input class="form-control form-control-sm rounded-3" [(ngModel)]="form.notes"
+                 placeholder="Brief description of the issue">
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-primary btn-sm rounded-3 px-3" (click)="submit()"
+                [disabled]="svc.recordsLoading()">
+          @if (svc.recordsLoading()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+          Submit
+        </button>
+        <button class="btn btn-outline-secondary btn-sm rounded-3 px-3" (click)="closeForm()">Cancel</button>
+      </div>
+    </div>
+  }
+
+  <!-- Filter tabs -->
+  <div class="d-flex gap-2 flex-wrap mb-3">
+    @for (tab of statusTabs; track tab) {
+      <button class="btn btn-sm rounded-pill px-3"
+              [class]="filterStatus() === tab ? 'btn-primary' : 'btn-outline-secondary'"
+              (click)="setFilter(tab)">
+        {{ tab }}
+      </button>
+    }
+  </div>
+
+  <!-- Table -->
+  @if (svc.recordsLoading() && svc.records().length === 0) {
+    <div class="text-center py-5 text-muted">
+      <div class="spinner-border spinner-border-sm me-2"></div> Loading records…
+    </div>
+  } @else if (filtered.length === 0) {
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-clipboard-x fs-2 d-block mb-2"></i>
+      No records found for <strong>{{ filterStatus() }}</strong>.
+    </div>
+  } @else {
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4 small fw-semibold">Issue</th>
+            <th class="small fw-semibold">Program</th>
+            <th class="small fw-semibold">Policy</th>
+            <th class="small fw-semibold">Severity</th>
+            <th class="small fw-semibold">Status</th>
+            <th class="small fw-semibold pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of filtered; track r.id) {
+            <tr>
+              <td class="ps-4">
+                <p class="mb-0 fw-medium small">{{ r.issueType }}</p>
+                <p class="mb-0 text-muted" style="font-size:0.7rem;">{{ r.notes }}</p>
+              </td>
+              <td class="text-muted small">{{ r.programName || r.programId }}</td>
+              <td class="text-muted small">{{ r.policyName || '—' }}</td>
+              <td>
+                <span class="badge rounded-pill px-2 bg-{{ severityColor(r.severity) }}-subtle text-{{ severityColor(r.severity) }}">
+                  {{ r.severity }}
+                </span>
+              </td>
+              <td>
+                <span class="badge rounded-pill px-2 bg-{{ statusColor(r.status) }}-subtle text-{{ statusColor(r.status) }}">
+                  {{ r.status }}
+                </span>
+              </td>
+              <td class="pe-4">
+                @if (nextStepLabel(r.status)) {
+                  <button class="btn btn-outline-primary btn-sm rounded-3 px-3"
+                          (click)="nextStep(r)">
+                    {{ nextStepLabel(r.status) }} →
+                  </button>
+                } @else {
+                  <span class="text-muted small">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+</div>

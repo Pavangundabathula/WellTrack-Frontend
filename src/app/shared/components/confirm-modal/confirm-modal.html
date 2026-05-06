@@ -3,29 +3,37 @@
   <div class="modal-backdrop-custom" (click)="onCancel()"></div>
 
   <!-- Dialog -->
-  <div class="modal-dialog-custom d-flex align-items-center justify-content-center">
-    <div class="modal-content shadow-lg border-0 rounded-4 p-4" style="max-width: 420px; width: 100%;">
+  <div class="modal-dialog-custom d-flex align-items-center justify-content-center p-3">
+    <div class="bg-white rounded-4 shadow-lg p-4" style="max-width: 420px; width: 100%;">
 
-      <!-- Header -->
-      <div class="d-flex align-items-center gap-3 mb-3">
-        <div class="icon-circle rounded-circle d-flex align-items-center justify-content-center bg-danger-subtle">
-          <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
-        </div>
-        <h6 class="mb-0 fw-bold">{{ title }}</h6>
+      <!-- Header: title + X -->
+      <div class="d-flex align-items-center justify-content-center position-relative mb-3">
+        <h6 class="fw-bold mb-0 text-center">{{ title }}</h6>
+        <button class="btn btn-sm btn-light rounded-3 position-absolute end-0 p-1 lh-1"
+                (click)="onCancel()">
+          <i class="bi bi-x-lg small"></i>
+        </button>
       </div>
 
       <!-- Body -->
-      <p class="text-muted small mb-4">{{ message }}</p>
+      <p class="text-muted text-center small mb-4">{{ message }}</p>
 
-      <!-- Actions -->
-      <div class="d-flex gap-2 justify-content-end">
-        <button type="button" class="btn btn-light btn-sm px-4" (click)="onCancel()">
+      <!-- Buttons — side by side -->
+      <div class="d-flex gap-3 mb-3">
+        <button class="btn btn-outline-secondary flex-grow-1 rounded-3 fw-semibold"
+                (click)="onCancel()">
           {{ cancelLabel }}
         </button>
-        <button type="button" class="btn btn-sm px-4 {{ confirmClass }}" (click)="onConfirm()">
+        <button class="btn btn-danger flex-grow-1 rounded-3 fw-semibold"
+                (click)="onConfirm()">
           {{ confirmLabel }}
         </button>
       </div>
+
+      <!-- Footer note -->
+      <p class="text-center mb-0 text-muted" style="font-size: 0.75rem;">
+        This action is permanent.
+      </p>
 
     </div>
   </div>

@@ -1,1 +1,127 @@
-<p>programs works!</p>
+<div class="container-fluid py-4">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">
+        <i class="bi bi-heart-pulse-fill text-success me-2"></i>Wellness Programs
+      </h3>
+      <p class="text-muted mb-0">{{ filteredPrograms().length }} program(s) found</p>
+    </div>
+    @if (isAdmin) {
+      <button class="btn btn-success px-4 fw-semibold" (click)="openCreate()">
+        <i class="bi bi-plus-lg me-2"></i>New Program
+      </button>
+    }
+  </div>
+
+  <!-- Filters -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" class="form-control border-start-0 ps-0"
+                   placeholder="Search programs..."
+                   [ngModel]="searchTerm()"
+                   (ngModelChange)="searchTerm.set($event)" />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select"
+                  [ngModel]="statusFilter()"
+                  (ngModelChange)="statusFilter.set($event)">
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="inactive">Inactive</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-outline-secondary w-100" (click)="fetchPrograms()" [disabled]="loading()">
+            @if (loading()) {
+              <span class="spinner-border spinner-border-sm"></span>
+            } @else {
+              <i class="bi bi-arrow-clockwise"></i>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading skeleton -->
+  @if (loading()) {
+    <div class="row g-4">
+      @for (_ of [1,2,3,4,5,6]; track $index) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card border-0 shadow-sm p-4" style="border-radius:1rem;">
+            <div class="placeholder-glow">
+              <div class="placeholder col-6 mb-2" style="height:20px;border-radius:6px;"></div>
+              <div class="placeholder col-10 mb-1" style="height:14px;border-radius:4px;"></div>
+              <div class="placeholder col-8 mb-3"  style="height:14px;border-radius:4px;"></div>
+              <div class="placeholder col-5"        style="height:12px;border-radius:4px;"></div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Program Cards Grid -->
+  @if (!loading()) {
+    @if (filteredPrograms().length > 0) {
+      <div class="row g-4">
+        @for (program of filteredPrograms(); track program.id) {
+          <div class="col-12 col-md-6 col-lg-4 program-tile" (click)="goToActivities(program)" role="button">
+            <app-program-card
+              [program]="program"
+              [isAdmin]="isAdmin"
+              (edit)="openEdit($event)"
+              (delete)="confirmDelete($event)"
+              (deactivate)="confirmDeactivate($event)">
+            </app-program-card>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+        <p class="mb-0 fw-medium">No programs found</p>
+        <small>Try adjusting your filters{{ isAdmin ? ' or create a new program' : '' }}.</small>
+      </div>
+    }
+  }
+
+</div>
+
+<!-- Program Form Modal -->
+@if (showFormModal()) {
+  <app-program-form-modal
+    [program]="selectedProgram() ?? undefined"
+    (closed)="onFormClosed($event)">
+  </app-program-form-modal>
+}
+
+<style>
+.program-tile { cursor: pointer; transition: transform .15s; }
+.program-tile:hover { transform: translateY(-2px); }
+</style>
+
+<!-- Confirm Dialog -->
+<app-confirm-modal
+  [visible]="showConfirm()"
+  [title]="confirmAction() === 'delete' ? 'Delete Program' : 'Deactivate Program'"
+  [message]="confirmAction() === 'delete'
+    ? 'Are you sure you want to permanently delete this program? This cannot be undone.'
+    : 'Are you sure you want to deactivate this program?'"
+  [confirmLabel]="confirmAction() === 'delete' ? 'Delete' : 'Deactivate'"
+  [confirmClass]="confirmAction() === 'delete' ? 'btn-danger' : 'btn-warning'"
+  (confirmed)="onConfirmed()"
+  (cancelled)="showConfirm.set(false)">
+</app-confirm-modal>

@@ -1,0 +1,125 @@
+<div class="modal-backdrop-custom" (click)="onBackdropClick($event)">
+  <div class="modal-dialog-custom">
+    <div class="card border-0 shadow-lg" style="border-radius:16px;">
+      <div class="card-body p-4">
+
+        <div class="d-flex justify-content-between align-items-start mb-4">
+          <div>
+            <h5 class="fw-bold mb-1"><i class="bi bi-folder2-open text-primary me-2"></i>Resources</h5>
+            <p class="text-muted small mb-0">{{ sessionTitle }}</p>
+          </div>
+          <button type="button" class="btn-close" (click)="close()"></button>
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i>{{ error() }}
+          </div>
+        }
+
+        <!-- Resource List -->
+        <div class="mb-4">
+          <h6 class="fw-semibold text-muted mb-3">
+            Session Resources
+            <span class="badge bg-primary-subtle text-primary ms-2">{{ resources().length }}</span>
+          </h6>
+
+          @if (loading()) {
+            <div class="text-center py-3">
+              <div class="spinner-border spinner-border-sm text-primary"></div>
+            </div>
+          } @else if (resources().length === 0) {
+            <div class="text-center py-3 text-muted">
+              <i class="bi bi-folder-x fs-4 d-block mb-1 opacity-50"></i>
+              <small>No resources added yet.</small>
+            </div>
+          } @else {
+            <div class="resource-list">
+              @for (r of resources(); track r.id) {
+                <div class="d-flex align-items-center gap-3 p-2 rounded-3 mb-2 bg-light">
+                  <i class="bi fs-4" [ngClass]="typeIcon(r.type)"></i>
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="fw-semibold small text-truncate">{{ r.title }}</div>
+                    @if (r.description) {
+                      <div class="text-muted" style="font-size:0.75rem;">{{ r.description }}</div>
+                    }
+                  </div>
+                  <a [href]="r.url" target="_blank" class="btn btn-sm btn-outline-primary" title="Open">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                  </a>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Add Resource Form -->
+        <div class="border-top pt-4">
+          <h6 class="fw-semibold text-muted mb-3">Add Resource</h6>
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold small">Title</label>
+                <input type="text" class="form-control"
+                       [class.is-invalid]="form.controls.title.invalid && form.controls.title.touched"
+                       formControlName="title" placeholder="e.g. HIIT Workout Guide" />
+                @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+                  <div class="invalid-feedback">Title is required.</div>
+                }
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Type</label>
+                <select class="form-select" formControlName="type">
+                  @for (t of resourceTypes; track t) {
+                    <option [value]="t">{{ t }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">URL</label>
+              <input type="url" class="form-control"
+                     [class.is-invalid]="form.controls.url.invalid && form.controls.url.touched"
+                     formControlName="url" placeholder="https://..." />
+              @if (form.controls.url.touched && form.controls.url.hasError('required')) {
+                <div class="invalid-feedback">URL is required.</div>
+              }
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Description <span class="text-muted fw-normal">(optional)</span></label>
+              <input type="text" class="form-control" formControlName="description" placeholder="Brief description..." />
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+              <button type="button" class="btn btn-outline-secondary px-4" (click)="close()">Close</button>
+              <button type="submit" class="btn btn-primary px-4 fw-semibold" [disabled]="submitting()">
+                @if (submitting()) {
+                  <span class="spinner-border spinner-border-sm me-2"></span>Adding...
+                } @else {
+                  <i class="bi bi-plus-circle me-2"></i>Add Resource
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.modal-backdrop-custom {
+  position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.5); display:flex;
+  align-items:center; justify-content:center;
+  z-index:1050; animation:fadeIn 0.2s;
+}
+.modal-dialog-custom { width:100%; max-width:560px; margin:1rem; animation:slideUp 0.2s; max-height:90vh; overflow-y:auto; }
+.resource-list { max-height:180px; overflow-y:auto; }
+@keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+</style>

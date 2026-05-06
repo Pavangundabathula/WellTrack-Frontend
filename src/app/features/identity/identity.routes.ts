@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from '../../core/guards/role-guard';
 
 /**
  * PUBLIC routes — loaded inside AuthLayout (no sidebar/navbar).
@@ -17,6 +18,15 @@ export const identityPublicRoutes: Routes = [
  */
 export const identityRoutes: Routes = [
   // Example stub — replace with real profile component:
-  // { path: 'profile', loadComponent: () => import('./pages/profile/profile').then(m => m.Profile) },
-  // { path: 'users',   loadComponent: () => import('./pages/user-list/user-list').then(m => m.UserList) },
+  { path: 'profile', loadComponent: () => import('./pages/profile/profile').then(m => m.ProfileComponent) },
+  {
+    path: 'users',
+    loadComponent: () => import('./pages/user-management/user-management').then(m => m.UserManagementComponent)
+  },
+  {
+    path: 'audit-logs',
+    loadComponent: () => import('./pages/audit-logs/audit-logs').then(m => m.AuditLogsComponent),
+    canActivate: [roleGuard],
+    data: { roles: ['Admin'] }
+  }
 ];

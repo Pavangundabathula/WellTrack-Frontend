@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService, LoginRequest } from '../../../../core/services/auth';
+import { AuthService } from '../../../../core/services/auth';
+import { LoginRequest } from '../../models/login.model';
 
 @Component({
   selector: 'app-login',
@@ -14,6 +15,7 @@ export class LoginComponent {
   private fb     = inject(FormBuilder);
   private auth   = inject(AuthService);
   private router = inject(Router);
+  
 
   isLoading = signal(false);
   error     = signal<string | null>(null);
@@ -24,7 +26,7 @@ export class LoginComponent {
     email:    ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
-
+  
   get email()    { return this.form.controls.email; }
   get password() { return this.form.controls.password; }
 

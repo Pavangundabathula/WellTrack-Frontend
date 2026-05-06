@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/services/auth';
@@ -20,44 +20,39 @@ import { EngagementChart } from '../../components/engagement-chart/engagement-ch
   styleUrl: './engagement-tracker.scss',
 })
 export class EngagementTracker implements OnInit {
-  private svc  = inject(EngagementService);
+  private svc   = inject(EngagementService);
   readonly auth = inject(AuthService);
 
-  // ── Common ────────────────────────────────────────────────────────
-  loading = false;
-  error   = '';
+  // ── Signals ───────────────────────────────────────────────────────
+  loading        = signal(false);
+  error          = signal('');
 
-  // ── Employee state ────────────────────────────────────────────────
-  myEngagement: EmployeeEngagementDto[] = [];
+  myEngagement   = signal<EmployeeEngagementDto[]>([]);
 
-  // ── HR state ──────────────────────────────────────────────────────
-  allEngagement: HrEngagementDto[]  = [];
-  programIds: string[]              = [];
+  allEngagement  = signal<HrEngagementDto[]>([]);
+  programIds     = signal<string[]>([]);
 
-  // Summary (doughnut)
-  selectedSummaryProgram = '';
-  summary?: EngagementSummaryDto;
-  summaryLoading = false;
+  selectedSummaryProgram     = signal('');
+  summary                    = signal<EngagementSummaryDto | undefined>(undefined);
+  summaryLoading             = signal(false);
 
-  // Table filter
-  selectedTableProgram = '';
+  selectedTableProgram       = signal('');
 
-  // Leaderboard
-  selectedLeaderboardProgram = '';
-  leaderboard: LeaderboardEntry[] = [];
-  leaderboardLoading = false;
+  selectedLeaderboardProgram = signal('');
+  leaderboard                = signal<LeaderboardEntry[]>([]);
+  leaderboardLoading         = signal(false);
 
-  // Per-row recalculate tracker
-  private recalculating = new Set<string>();
+  private recalculating      = signal<Set<string>>(new Set());
 
   // ── Computed ──────────────────────────────────────────────────────
+  filteredEngagement = computed(() => {
+    const filter = this.selectedTableProgram();
+    if (!filter) return this.allEngagement();
+    return this.allEngagement().filter(e => e.programID === filter);
+  });
+
   get isHR():       boolean { return this.auth.isHROrAdmin(); }
   get isEmployee(): boolean { return this.auth.isEmployee(); }
-
-  get filteredEngagement(): HrEngagementDto[] {
-    if (!this.selectedTableProgram) return this.allEngagement;
-    return this.allEngagement.filter(e => e.programID === this.selectedTableProgram);
-  }
 
   // ── Lifecycle ─────────────────────────────────────────────────────
   ngOnInit(): void {
@@ -70,106 +65,107 @@ export class EngagementTracker implements OnInit {
 
   // ── Data loaders ──────────────────────────────────────────────────
   private loadMyEngagement(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.svc.getMyEngagement().subscribe({
       next: (res) => {
-        this.loading = false;
+        this.loading.set(false);
         if (res.succeeded) {
-          this.myEngagement = res.data ?? [];
+          this.myEngagement.set(res.data ?? []);
         } else {
-          this.error = res.message ?? 'Failed to load engagement data.';
+          this.error.set(res.message ?? 'Failed to load engagement data.');
         }
       },
-      error: () => { this.loading = false; this.error = 'Request failed.'; },
+      error: () => { this.loading.set(false); this.error.set('Request failed.'); },
     });
   }
 
   private loadAllEngagement(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.svc.getAllEngagement().subscribe({
       next: (res) => {
-        this.loading = false;
+        this.loading.set(false);
         if (res.succeeded) {
-          this.allEngagement = res.data ?? [];
-          this.programIds    = [...new Set(this.allEngagement.map(e => e.programID))];
-          if (this.programIds.length) {
-            this.selectedSummaryProgram    = this.programIds[0];
-            this.selectedLeaderboardProgram = this.programIds[0];
-            this.loadSummary(this.programIds[0]);
-            this.loadLeaderboard(this.programIds[0]);
+          const data = res.data ?? [];
+          this.allEngagement.set(data);
+          const ids = [...new Set(data.map(e => e.programID))];
+          this.programIds.set(ids);
+          if (ids.length) {
+            this.selectedSummaryProgram.set(ids[0]);
+            this.selectedLeaderboardProgram.set(ids[0]);
+            this.loadSummary(ids[0]);
+            this.loadLeaderboard(ids[0]);
           }
         } else {
-          this.error = res.message ?? 'Failed to load engagement data.';
+          this.error.set(res.message ?? 'Failed to load engagement data.');
         }
       },
-      error: () => { this.loading = false; this.error = 'Request failed.'; },
+      error: () => { this.loading.set(false); this.error.set('Request failed.'); },
     });
   }
 
   loadSummary(programId: string): void {
-    this.summary        = undefined;
-    this.summaryLoading = true;
+    this.summary.set(undefined);
+    this.summaryLoading.set(true);
     this.svc.getProgramSummary(programId).subscribe({
       next: (res) => {
-        this.summaryLoading = false;
-        if (res.succeeded) this.summary = res.data ?? undefined;
+        this.summaryLoading.set(false);
+        if (res.succeeded) this.summary.set(res.data ?? undefined);
       },
-      error: () => { this.summaryLoading = false; },
+      error: () => { this.summaryLoading.set(false); },
     });
   }
 
   loadLeaderboard(programId: string): void {
-    this.leaderboard        = [];
-    this.leaderboardLoading = true;
+    this.leaderboard.set([]);
+    this.leaderboardLoading.set(true);
     this.svc.getLeaderboard(programId, 10).subscribe({
       next: (res) => {
-        this.leaderboardLoading = false;
-        if (res.succeeded) this.leaderboard = res.data ?? [];
+        this.leaderboardLoading.set(false);
+        if (res.succeeded) this.leaderboard.set(res.data ?? []);
       },
-      error: () => { this.leaderboardLoading = false; },
+      error: () => { this.leaderboardLoading.set(false); },
     });
   }
 
-  // ── HR event handlers ─────────────────────────────────────────────
+  // ── HR handlers ───────────────────────────────────────────────────
   onSummaryProgramChange(programId: string): void {
-    this.selectedSummaryProgram = programId;
+    this.selectedSummaryProgram.set(programId);
     this.loadSummary(programId);
   }
 
   onLeaderboardProgramChange(programId: string): void {
-    this.selectedLeaderboardProgram = programId;
+    this.selectedLeaderboardProgram.set(programId);
     this.loadLeaderboard(programId);
   }
 
   recalculate(row: HrEngagementDto): void {
     const key = `${row.employeeID}::${row.programID}`;
-    this.recalculating.add(key);
+    this.recalculating.update(s => new Set([...s, key]));
 
-    const dto: RecalculateEngagementDto = {
-      employeeId: row.employeeID,
-      programId:  row.programID,
-    };
+    const dto: RecalculateEngagementDto = { employeeId: row.employeeID, programId: row.programID };
 
     this.svc.recalculate(dto).subscribe({
       next: (res) => {
-        this.recalculating.delete(key);
+        this.recalculating.update(s => { const n = new Set(s); n.delete(key); return n; });
         if (res.succeeded && res.data) {
-          const idx = this.allEngagement.findIndex(
+          const idx = this.allEngagement().findIndex(
             e => e.employeeID === row.employeeID && e.programID === row.programID
           );
           if (idx > -1) {
-            const updated = [...this.allEngagement];
+            const updated = [...this.allEngagement()];
             updated[idx]  = res.data;
-            this.allEngagement = updated;
+            this.allEngagement.set(updated);
           }
         }
       },
-      error: () => { this.recalculating.delete(key); },
+      error: () => {
+        this.recalculating.update(s => { const n = new Set(s); n.delete(key); return n; });
+      },
     });
   }
 
   isRecalculating(row: HrEngagementDto): boolean {
-    return this.recalculating.has(`${row.employeeID}::${row.programID}`);
+    return this.recalculating().has(`${row.employeeID}::${row.programID}`);
   }
 
   // ── Helpers ───────────────────────────────────────────────────────
@@ -195,9 +191,7 @@ export class EngagementTracker implements OnInit {
     return 'text-danger';
   }
 
-  shortId(id: string): string {
-    return id.substring(0, 8).toUpperCase();
-  }
+  shortId(id: string): string { return id.substring(0, 8).toUpperCase(); }
 
   formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString('en-US', {

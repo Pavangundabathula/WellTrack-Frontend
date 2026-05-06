@@ -12,7 +12,7 @@
   </div>
 
   <!-- ── Loading ──────────────────────────────────────────────────── -->
-  @if (loading) {
+  @if (loading()) {
     <div class="text-center py-5">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading…</span>
@@ -22,14 +22,14 @@
   }
 
   <!-- ── Error ────────────────────────────────────────────────────── -->
-  @if (error && !loading) {
+  @if (error() && !loading()) {
     <div class="alert alert-danger d-flex align-items-center gap-2">
-      <i class="bi bi-exclamation-triangle-fill"></i> {{ error }}
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ error() }}
     </div>
   }
 
   <!-- ── Empty state ──────────────────────────────────────────────── -->
-  @if (!loading && feedbacks.length === 0 && !error) {
+  @if (!loading() && feedbacks().length === 0 && !error()) {
     <div class="text-center py-5 text-muted">
       <i class="bi bi-chat-square display-3 d-block mb-3 opacity-25"></i>
       <p class="mb-0">You haven't submitted any feedback yet.</p>
@@ -38,9 +38,9 @@
   }
 
   <!-- ── Feedback cards ───────────────────────────────────────────── -->
-  @if (!loading && feedbacks.length > 0) {
+  @if (!loading() && feedbacks().length > 0) {
     <div class="row row-cols-1 row-cols-lg-2 g-4">
-      @for (fb of feedbacks; track fb.id) {
+      @for (fb of feedbacks(); track fb.id) {
         <div class="col">
           <div class="card border-0 shadow-sm feedback-card h-100">
 
@@ -54,7 +54,7 @@
               </div>
               <div class="d-flex align-items-center gap-2">
                 <!-- Edit button — hidden when editing this card -->
-                @if (editingId !== fb.id) {
+                @if (editingId() !== fb.id) {
                   <button
                     class="btn btn-outline-primary btn-sm"
                     (click)="startEdit(fb.id)"
@@ -64,9 +64,9 @@
                   <button
                     class="btn btn-outline-danger btn-sm"
                     (click)="delete(fb)"
-                    [disabled]="deletingId === fb.id"
+                    [disabled]="deletingId() === fb.id"
                     title="Delete this feedback">
-                    @if (deletingId === fb.id) {
+                    @if (deletingId() === fb.id) {
                       <span class="spinner-border spinner-border-sm"></span>
                     } @else {
                       <i class="bi bi-trash-fill"></i>
@@ -78,7 +78,7 @@
 
             <div class="card-body">
               <!-- ── Normal view ──────────────────────────────── -->
-              @if (editingId !== fb.id) {
+              @if (editingId() !== fb.id) {
                 <!-- Star display -->
                 <div class="star-display mb-2">
                   @for (s of stars; track s) {
@@ -96,7 +96,7 @@
               }
 
               <!-- ── Inline edit form ───────────────────────── -->
-              @if (editingId === fb.id) {
+              @if (editingId() === fb.id) {
                 <app-feedback-form
                   [programId]="fb.programID"
                   [existingFeedback]="fb"
@@ -106,7 +106,7 @@
               }
             </div>
 
-            @if (editingId !== fb.id) {
+            @if (editingId() !== fb.id) {
               <div class="card-footer bg-transparent border-top text-muted small">
                 <i class="bi bi-calendar3 me-1"></i>
                 Submitted {{ formatDate(fb.date) }}

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FeedbackService } from '../../services/feedback';
 import { FeedbackDto } from '../../models/feedback.model';
@@ -14,12 +14,12 @@ import { FeedbackForm } from '../../components/feedback-form/feedback-form';
 export class Feedback implements OnInit {
   private svc = inject(FeedbackService);
 
-  loading    = false;
-  error      = '';
-  feedbacks: FeedbackDto[] = [];
-
-  editingId: string | null  = null;
-  deletingId: string | null = null;
+  // ── Signals ───────────────────────────────────────────────────────
+  loading    = signal(false);
+  error      = signal('');
+  feedbacks  = signal<FeedbackDto[]>([]);
+  editingId  = signal<string | null>(null);
+  deletingId = signal<string | null>(null);
 
   readonly stars = [1, 2, 3, 4, 5];
 
@@ -30,42 +30,42 @@ export class Feedback implements OnInit {
 
   // ── Data ─────────────────────────────────────────────────────────
   load(): void {
-    this.loading = true;
-    this.error   = '';
+    this.loading.set(true);
+    this.error.set('');
     this.svc.getMyFeedback().subscribe({
       next: (res) => {
-        this.loading = false;
+        this.loading.set(false);
         if (res.succeeded) {
-          this.feedbacks = res.data ?? [];
+          this.feedbacks.set(res.data ?? []);
         } else {
-          this.error = res.message ?? 'Failed to load feedback.';
+          this.error.set(res.message ?? 'Failed to load feedback.');
         }
       },
-      error: () => { this.loading = false; this.error = 'Request failed.'; },
+      error: () => { this.loading.set(false); this.error.set('Request failed.'); },
     });
   }
 
   // ── Edit ─────────────────────────────────────────────────────────
-  startEdit(id: string): void  { this.editingId = id; }
-  cancelEdit(): void            { this.editingId = null; }
+  startEdit(id: string): void { this.editingId.set(id); }
+  cancelEdit(): void           { this.editingId.set(null); }
 
   onFeedbackUpdated(): void {
-    this.editingId = null;
+    this.editingId.set(null);
     this.load();
   }
 
   // ── Delete ────────────────────────────────────────────────────────
   delete(fb: FeedbackDto): void {
     if (!confirm('Delete this feedback? This cannot be undone.')) return;
-    this.deletingId = fb.id;
+    this.deletingId.set(fb.id);
     this.svc.delete(fb.id).subscribe({
       next: (res) => {
-        this.deletingId = null;
+        this.deletingId.set(null);
         if (res.succeeded) {
-          this.feedbacks = this.feedbacks.filter(f => f.id !== fb.id);
+          this.feedbacks.set(this.feedbacks().filter(f => f.id !== fb.id));
         }
       },
-      error: () => { this.deletingId = null; },
+      error: () => { this.deletingId.set(null); },
     });
   }
 

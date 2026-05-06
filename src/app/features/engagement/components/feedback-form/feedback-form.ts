@@ -5,6 +5,7 @@ import {
   EventEmitter,
   OnInit,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,66 +35,68 @@ export class FeedbackForm implements OnInit {
   private svc = inject(FeedbackService);
 
   readonly stars = [1, 2, 3, 4, 5];
-  rating      = 0;
-  hoverRating = 0;
-  comments    = '';
-  saving      = false;
-  error       = '';
+
+  // ── Signals ───────────────────────────────────────────────────────
+  rating      = signal(0);
+  hoverRating = signal(0);
+  comments    = signal('');
+  saving      = signal(false);
+  error       = signal('');
 
   get isEdit(): boolean { return !!this.existingFeedback; }
 
   ngOnInit(): void {
     if (this.existingFeedback) {
-      this.rating   = this.existingFeedback.rating;
-      this.comments = this.existingFeedback.comments ?? '';
+      this.rating.set(this.existingFeedback.rating);
+      this.comments.set(this.existingFeedback.comments ?? '');
     }
   }
 
   // ── Star interactions ─────────────────────────────────────────────
-  setRating(n: number): void  { this.rating = n; }
-  setHover(n: number): void   { this.hoverRating = n; }
-  clearHover(): void           { this.hoverRating = 0; }
+  setRating(n: number): void { this.rating.set(n); }
+  setHover(n: number): void  { this.hoverRating.set(n); }
+  clearHover(): void          { this.hoverRating.set(0); }
 
   isStarActive(n: number): boolean {
-    return n <= (this.hoverRating || this.rating);
+    return n <= (this.hoverRating() || this.rating());
   }
 
   // ── Submit ────────────────────────────────────────────────────────
   submit(): void {
-    if (this.rating === 0) {
-      this.error = 'Please select a rating before submitting.';
+    if (this.rating() === 0) {
+      this.error.set('Please select a rating before submitting.');
       return;
     }
 
-    this.saving = true;
-    this.error  = '';
+    this.saving.set(true);
+    this.error.set('');
 
     if (this.isEdit) {
       const dto: UpdateFeedbackDto = {
-        rating:   this.rating,
-        comments: this.comments.trim() || null,
+        rating:   this.rating(),
+        comments: this.comments().trim() || null,
       };
       this.svc.update(this.existingFeedback!.id, dto).subscribe({
         next: (res) => {
-          this.saving = false;
+          this.saving.set(false);
           if (res.succeeded) this.submitted.emit();
-          else this.error = res.message ?? 'Update failed.';
+          else this.error.set(res.message ?? 'Update failed.');
         },
-        error: () => { this.saving = false; this.error = 'Request failed. Please try again.'; },
+        error: () => { this.saving.set(false); this.error.set('Request failed. Please try again.'); },
       });
     } else {
       const dto: CreateFeedbackDto = {
         programId: this.programId,
-        rating:    this.rating,
-        comments:  this.comments.trim() || undefined,
+        rating:    this.rating(),
+        comments:  this.comments().trim() || undefined,
       };
       this.svc.create(dto).subscribe({
         next: (res) => {
-          this.saving = false;
+          this.saving.set(false);
           if (res.succeeded) this.submitted.emit();
-          else this.error = res.message ?? 'Submission failed.';
+          else this.error.set(res.message ?? 'Submission failed.');
         },
-        error: () => { this.saving = false; this.error = 'Request failed. Please try again.'; },
+        error: () => { this.saving.set(false); this.error.set('Request failed. Please try again.'); },
       });
     }
   }

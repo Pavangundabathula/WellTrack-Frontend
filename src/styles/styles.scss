@@ -124,3 +124,155 @@ a                { color: $wt-primary; }
 // ─── Utility ──────────────────────────────────────────────────────
 .cursor-pointer { cursor: pointer; }
 .font-semibold  { font-weight: 600; }
+
+// ─── Dark theme overrides ─────────────────────────────────────────
+[data-bs-theme="dark"] {
+  // ── CSS variable overrides
+  --bs-body-bg:         #0d0f17;
+  --bs-body-color:      #ffffff;
+  --bs-secondary-color: rgba(255,255,255,0.65);
+  --bs-border-color:    #2a2d3e;
+
+  // ── Base
+  body, .page-wrapper { background-color: #0d0f17 !important; color: #ffffff !important; }
+
+  // ── ALL text → white
+  h1,h2,h3,h4,h5,h6,
+  p, span, small, label, li, td, th, div,
+  .fw-bold, .fw-semibold, .fw-medium { color: #ffffff !important; }
+
+  // ── Muted text → soft white (not grey)
+  .text-muted { color: rgba(255,255,255,0.55) !important; }
+  .text-dark  { color: #ffffff !important; }
+
+  // ── Shell layout
+  .sidebar-shell {
+    background: #13161f !important;
+    border-right-color: #2a2d3e !important;
+  }
+  .navbar-shell {
+    background: #13161f !important;
+    border-bottom-color: #2a2d3e !important;
+  }
+  nav.navbar { background: #13161f !important; }
+
+  // ── Sidebar internals (global selectors bypass encapsulation)
+  .sidebar {
+    background: #13161f !important;
+    border-right-color: #2a2d3e !important;
+  }
+  .sidebar-brand   { border-bottom-color: #2a2d3e !important; }
+  .sidebar-footer  { border-top-color: #2a2d3e !important; }
+  .section-title   { color: rgba(255,255,255,0.35) !important; }
+
+  .nav-link {
+    color: rgba(255,255,255,0.75) !important;
+    i { color: rgba(255,255,255,0.4) !important; }
+
+    &:hover {
+      background: rgba(16,185,129,0.12) !important;
+      color: #ffffff !important;
+      i { color: #34d399 !important; }
+    }
+    &.active {
+      background: linear-gradient(135deg,#16a34a,#15803d) !important;
+      color: #ffffff !important;
+      i { color: #ffffff !important; }
+    }
+  }
+
+  // ── Cards
+  .card {
+    background: #1a1d2e !important;
+    border-color: #2a2d3e !important;
+    color: #ffffff !important;
+  }
+
+  // ── Tables
+  .table {
+    color: #ffffff !important;
+    --bs-table-bg: #1a1d2e;
+    --bs-table-striped-bg: #1e2133;
+    --bs-table-hover-bg: #222540;
+    --bs-table-border-color: #2a2d3e;
+  }
+  .table-light, thead.table-light { background: #222540 !important; }
+  .table-light th { color: #ffffff !important; }
+
+  // ── Dropdowns
+  .dropdown-menu {
+    background: #1a1d2e !important;
+    border-color: #2a2d3e !important;
+    color: #ffffff !important;
+  }
+  .dropdown-item { color: #ffffff !important; }
+  .dropdown-item:hover { background: #222540 !important; }
+  .dropdown-divider { border-color: #2a2d3e !important; }
+
+  // ── Form controls
+  .form-control, .form-select {
+    background: #1a1d2e !important;
+    border-color: #2a2d3e !important;
+    color: #ffffff !important;
+    &::placeholder { color: rgba(255,255,255,0.35) !important; }
+    &:focus { border-color: #16a34a !important; box-shadow: 0 0 0 0.2rem rgba(22,163,74,0.25) !important; }
+  }
+  .input-group-text {
+    background: #1a1d2e !important;
+    border-color: #2a2d3e !important;
+    color: rgba(255,255,255,0.6) !important;
+  }
+
+  // ── Badges — keep color intent, white text
+  .badge { color: #ffffff !important; }
+  .bg-success-subtle  { background: rgba(22,163,74,0.2)   !important; }
+  .bg-danger-subtle   { background: rgba(239,68,68,0.2)   !important; }
+  .bg-warning-subtle  { background: rgba(245,158,11,0.2)  !important; }
+  .bg-primary-subtle  { background: rgba(59,130,246,0.2)  !important; }
+  .bg-dark-subtle     { background: rgba(255,255,255,0.1) !important; }
+  .bg-info-subtle     { background: rgba(6,182,212,0.2)   !important; }
+  .bg-secondary-subtle{ background: rgba(107,114,128,0.2) !important; }
+
+  .text-success  { color: #4ade80 !important; }
+  .text-danger   { color: #f87171 !important; }
+  .text-warning  { color: #fbbf24 !important; }
+  .text-primary  { color: #60a5fa !important; }
+  .text-info     { color: #22d3ee !important; }
+
+  // ── Alerts
+  .alert { background: #1a1d2e !important; border-color: #2a2d3e !important; }
+  .bg-success-subtle.alert, .alert.bg-success-subtle { background: rgba(22,163,74,0.15) !important; }
+  .bg-danger-subtle.alert,  .alert.bg-danger-subtle  { background: rgba(239,68,68,0.15) !important; }
+
+  // ── Soft bg utilities
+  .bg-primary-soft    { background: rgba(16,185,129,0.15) !important; }
+  .bg-success-soft    { background: rgba(16,185,129,0.15) !important; }
+  .bg-warning-soft    { background: rgba(245,158,11,0.15) !important; }
+  .bg-danger-soft     { background: rgba(239,68,68,0.15)  !important; }
+  .bg-info-soft       { background: rgba(59,130,246,0.15) !important; }
+  .bg-secondary-soft  { background: rgba(107,114,128,0.15)!important; }
+
+  // ── Modals
+  .modal-content {
+    background: #1a1d2e !important;
+    border-color: #2a2d3e !important;
+    color: #ffffff !important;
+  }
+  .modal-header, .modal-footer { border-color: #2a2d3e !important; }
+
+  // ── Buttons
+  .btn-outline-secondary {
+    color: rgba(255,255,255,0.7) !important;
+    border-color: #2a2d3e !important;
+    &:hover { background: #2a2d3e !important; color: #ffffff !important; }
+  }
+  .btn-close { filter: invert(1); }
+
+  // ── Theme toggle
+  .theme-toggle { background: rgba(255,255,255,0.08) !important; }
+  .theme-toggle:hover { background: rgba(255,255,255,0.15) !important; }
+
+  // ── Scrollbar
+  ::-webkit-scrollbar-track { background: #13161f; }
+  ::-webkit-scrollbar-thumb { background: #2a2d3e; }
+}

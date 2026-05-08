@@ -53,11 +53,12 @@ export class Sidebar {
             ]
           },
           {
-            title: 'Compliance',
+            // Admin = oversight. Labels read as governance actions, not navigation.
+            title: 'Compliance Oversight',
             links: [
-              { label: 'Policies', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
-              { label: 'Audits',   icon: 'bi-shield-check',      route: '/compliance/audits'   },
-              { label: 'Records',  icon: 'bi-clipboard-check',   route: '/compliance/records'  }
+              { label: 'Policy Management', icon: 'bi-file-earmark-lock', route: '/compliance/policies' },
+              { label: 'Audit Approvals',   icon: 'bi-patch-check',       route: '/compliance/audits'   },
+              { label: 'Issue Oversight',   icon: 'bi-eye',               route: '/compliance/records'  }
             ]
           },
           {
@@ -89,6 +90,14 @@ export class Sidebar {
             links: [
               { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement' },
               { label: 'Feedback',           icon: 'bi-chat-dots',   route: '/engagement/feedback' }
+            ]
+          },
+          {
+            // HR = resolver. Labels emphasize the action they take on issues.
+            title: 'Compliance',
+            links: [
+              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Resolve Issues',       icon: 'bi-clipboard-check',   route: '/compliance/records'  }
             ]
           },
           {
@@ -132,11 +141,12 @@ export class Sidebar {
             ]
           },
           {
-            title: 'Compliance',
+            // CO = operator. Labels read as the work they do day-to-day.
+            title: 'My Compliance Work',
             links: [
-              { label: 'Policies',  icon: 'bi-file-earmark-text', route: '/compliance/policies' },
-              { label: 'Audits',    icon: 'bi-shield-check',      route: '/compliance/audits' },
-              { label: 'Records',   icon: 'bi-clipboard-check',   route: '/compliance/records' }
+              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'My Audits',            icon: 'bi-shield-check',      route: '/compliance/audits'   },
+              { label: 'Report Issues',        icon: 'bi-clipboard-plus',    route: '/compliance/records'  }
             ]
           },
           {

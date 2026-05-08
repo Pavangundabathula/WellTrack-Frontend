@@ -26,6 +26,9 @@ import {
 export class FeedbackForm implements OnInit {
   /** Required when submitting new feedback */
   @Input() programId!: string;
+  /** Pass both to submit activity-level feedback */
+  @Input() activityId?: string;
+  @Input() activityTitle?: string;
   /** Provide this to switch the form into edit mode */
   @Input() existingFeedback?: FeedbackDto;
 
@@ -42,6 +45,8 @@ export class FeedbackForm implements OnInit {
   comments    = signal('');
   saving      = signal(false);
   error       = signal('');
+  /** True while showing the "Are you sure?" confirmation step */
+  confirming  = signal(false);
 
   get isEdit(): boolean { return !!this.existingFeedback; }
 
@@ -61,13 +66,19 @@ export class FeedbackForm implements OnInit {
     return n <= (this.hoverRating() || this.rating());
   }
 
-  // ── Submit ────────────────────────────────────────────────────────
-  submit(): void {
+  // ── Submit (two-step: validate → confirm → post) ─────────────────
+  requestConfirm(): void {
     if (this.rating() === 0) {
-      this.error.set('Please select a rating before submitting.');
+      this.error.set('Please select a star rating before submitting.');
       return;
     }
+    this.error.set('');
+    this.confirming.set(true);
+  }
 
+  backToForm(): void { this.confirming.set(false); }
+
+  submit(): void {
     this.saving.set(true);
     this.error.set('');
 
@@ -79,27 +90,29 @@ export class FeedbackForm implements OnInit {
       this.svc.update(this.existingFeedback!.id, dto).subscribe({
         next: (res) => {
           this.saving.set(false);
-          if (res.succeeded) this.submitted.emit();
-          else this.error.set(res.message ?? 'Update failed.');
+          if (res.succeeded) { this.confirming.set(false); this.submitted.emit(); }
+          else { this.confirming.set(false); this.error.set(res.message ?? 'Update failed.'); }
         },
-        error: () => { this.saving.set(false); this.error.set('Request failed. Please try again.'); },
+        error: () => { this.saving.set(false); this.confirming.set(false); this.error.set('Request failed. Please try again.'); },
       });
     } else {
       const dto: CreateFeedbackDto = {
-        programId: this.programId,
-        rating:    this.rating(),
-        comments:  this.comments().trim() || undefined,
+        programId:     this.programId,
+        activityId:    this.activityId,
+        activityTitle: this.activityTitle,
+        rating:        this.rating(),
+        comments:      this.comments().trim() || undefined,
       };
       this.svc.create(dto).subscribe({
         next: (res) => {
           this.saving.set(false);
-          if (res.succeeded) this.submitted.emit();
-          else this.error.set(res.message ?? 'Submission failed.');
+          if (res.succeeded) { this.confirming.set(false); this.submitted.emit(); }
+          else { this.confirming.set(false); this.error.set(res.message ?? 'Submission failed.'); }
         },
-        error: () => { this.saving.set(false); this.error.set('Request failed. Please try again.'); },
+        error: () => { this.saving.set(false); this.confirming.set(false); this.error.set('Request failed. Please try again.'); },
       });
     }
   }
 
-  cancel(): void { this.cancelled.emit(); }
+  cancel(): void { this.confirming.set(false); this.cancelled.emit(); }
 }

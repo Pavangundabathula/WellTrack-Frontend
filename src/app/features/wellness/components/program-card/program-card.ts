@@ -26,7 +26,6 @@ export class ProgramCard {
 
   @Output() edit       = new EventEmitter<ProgramDto>();
   @Output() delete     = new EventEmitter<ProgramDto>();
-  @Output() deactivate = new EventEmitter<ProgramDto>();
   @Output() issueClick = new EventEmitter<void>();
 
   statusLabel(status: any): string {
@@ -57,7 +56,4 @@ export class ProgramCard {
     }
   }
 
-  isActive(status: any): boolean {
-    return normalizeStatus(status) === 'active';
-  }
 }

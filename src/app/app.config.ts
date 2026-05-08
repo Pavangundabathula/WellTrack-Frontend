@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter }                                         from '@angular/router';
+import { provideRouter, withPreloading, PreloadAllModules }     from '@angular/router';
 import { provideHttpClient, withInterceptors }                  from '@angular/common/http';
 import { provideAnimations }                                     from '@angular/platform-browser/animations';
 import { provideToastr }                                         from 'ngx-toastr';
@@ -12,7 +12,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
 
     // ─── Router ───────────────────────────────────────────────────
-    provideRouter(routes),
+    // PreloadAllModules downloads every lazy chunk in the background
+    // right after the initial render, so the first click on any nav
+    // item is instant (no bundle fetch latency).
+    provideRouter(routes, withPreloading(PreloadAllModules)),
 
     // ─── HTTP client + auth interceptor ───────────────────────────
     // authInterceptor attaches Bearer token to every request automatically

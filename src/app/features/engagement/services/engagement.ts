@@ -6,6 +6,12 @@ import { ApiResponse } from '../../../core/models/api-response.model';
 import {
   EmployeeEngagementDto,
   HrEngagementDto,
+  OrgSummaryDto,
+  OverallLeaderboardEntry,
+  MostImprovedEntry,
+  AtRiskEntry,
+  FactorHealthDto,
+  ProgramHealthDto,
   EngagementSummaryDto,
   LeaderboardEntry,
   RecalculateEngagementDto,
@@ -16,56 +22,62 @@ export class EngagementService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/api/v1/engagement`;
 
-  // ── Employee ──────────────────────────────────────────────────────────
-  /** Personal engagement for all programs the employee has a record for */
+  // ── Employee ─────────────────────────────────────────────────────────
   getMyEngagement(): Observable<ApiResponse<EmployeeEngagementDto[]>> {
     return this.http.get<ApiResponse<EmployeeEngagementDto[]>>(`${this.base}/my`);
   }
 
-  // ── HR / Admin ────────────────────────────────────────────────────────
-  /** All engagement records across every employee and program */
+  // ── HR Dashboard analytics ────────────────────────────────────────────
+  getOrgSummary(): Observable<ApiResponse<OrgSummaryDto>> {
+    return this.http.get<ApiResponse<OrgSummaryDto>>(`${this.base}/summary/overall`);
+  }
+
+  getOverallLeaderboard(top = 10): Observable<ApiResponse<OverallLeaderboardEntry[]>> {
+    return this.http.get<ApiResponse<OverallLeaderboardEntry[]>>(
+      `${this.base}/leaderboard/overall?top=${top}`);
+  }
+
+  getMostImproved(top = 10): Observable<ApiResponse<MostImprovedEntry[]>> {
+    return this.http.get<ApiResponse<MostImprovedEntry[]>>(
+      `${this.base}/leaderboard/most-improved?top=${top}`);
+  }
+
+  getAtRisk(): Observable<ApiResponse<AtRiskEntry[]>> {
+    return this.http.get<ApiResponse<AtRiskEntry[]>>(`${this.base}/at-risk`);
+  }
+
+  getFactorHealth(): Observable<ApiResponse<FactorHealthDto>> {
+    return this.http.get<ApiResponse<FactorHealthDto>>(`${this.base}/factor-health`);
+  }
+
+  getProgramHealth(): Observable<ApiResponse<ProgramHealthDto[]>> {
+    return this.http.get<ApiResponse<ProgramHealthDto[]>>(`${this.base}/program-health`);
+  }
+
+  // ── HR raw records ────────────────────────────────────────────────────
   getAllEngagement(): Observable<ApiResponse<HrEngagementDto[]>> {
     return this.http.get<ApiResponse<HrEngagementDto[]>>(this.base);
   }
 
-  /** All engagement records for one specific employee */
-  getByEmployee(employeeId: string): Observable<ApiResponse<HrEngagementDto[]>> {
-    return this.http.get<ApiResponse<HrEngagementDto[]>>(
-      `${this.base}/employee/${employeeId}`
-    );
+  // ── Recalculate ───────────────────────────────────────────────────────
+  /** Single row recalculate — per-row ↻ button */
+  recalculate(dto: RecalculateEngagementDto): Observable<ApiResponse<HrEngagementDto>> {
+    return this.http.post<ApiResponse<HrEngagementDto>>(`${this.base}/recalculate`, dto);
   }
 
-  /** All employees' engagement in a given program */
-  getByProgram(programId: string): Observable<ApiResponse<HrEngagementDto[]>> {
-    return this.http.get<ApiResponse<HrEngagementDto[]>>(
-      `${this.base}/program/${programId}`
-    );
+  /** Bulk sync — "Sync Scores" button. Returns { updated: N } */
+  recalculateAll(): Observable<ApiResponse<{ updated: number }>> {
+    return this.http.post<ApiResponse<{ updated: number }>>(`${this.base}/recalculate/all`, {});
   }
 
-  /** High / Medium / Low counts + average for a program */
+  // ── Legacy ────────────────────────────────────────────────────────────
   getProgramSummary(programId: string): Observable<ApiResponse<EngagementSummaryDto>> {
     return this.http.get<ApiResponse<EngagementSummaryDto>>(
-      `${this.base}/program/${programId}/summary`
-    );
+      `${this.base}/program/${programId}/summary`);
   }
 
-  // ── Analytics (open to all authenticated) ────────────────────────────
-  /** Top-N leaderboard for a program */
-  getLeaderboard(
-    programId: string,
-    top: number = 10
-  ): Observable<ApiResponse<LeaderboardEntry[]>> {
+  getLeaderboard(programId: string, top = 10): Observable<ApiResponse<LeaderboardEntry[]>> {
     return this.http.get<ApiResponse<LeaderboardEntry[]>>(
-      `${this.base}/program/${programId}/leaderboard?top=${top}`
-    );
-  }
-
-  // ── HR trigger ────────────────────────────────────────────────────────
-  /** Full 5-factor recalculation — HR/Admin only */
-  recalculate(dto: RecalculateEngagementDto): Observable<ApiResponse<HrEngagementDto>> {
-    return this.http.post<ApiResponse<HrEngagementDto>>(
-      `${this.base}/recalculate`,
-      dto
-    );
+      `${this.base}/program/${programId}/leaderboard?top=${top}`);
   }
 }

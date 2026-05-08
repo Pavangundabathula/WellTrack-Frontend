@@ -31,14 +31,22 @@ export interface ComplianceRecord {
   assignedTo: string | null;
   assignedToId: string | null;
   resolutionNotes: string | null;
+  // User id (string Guid) of whoever reported the issue.
+  // Used so a CO can see "issues I personally reported".
+  createdBy: string | null;
   createdDate: string;
   createdAt: string;
+  updatedAt: string | null;
 }
 
 export interface CreateComplianceRecordDto {
   programId: string;
   activityId: string | null;
   policyId: string;
+  // Snapshots — sent so the record preserves human-readable context even if
+  // the program / activity is later deleted in the Wellness service.
+  programName?: string;
+  activityName?: string | null;
   issueType: string;
   severity: string;
   notes: string;

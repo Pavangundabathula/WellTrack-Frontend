@@ -31,6 +31,31 @@ export class UserAdminService {
       );
   }
 
+  /**
+   * HR-accessible endpoint (GET /api/v1/employees). Returns only Employee-role
+   * users. Merges into the same `users` signal so computed maps stay consistent.
+   */
+  loadEmployees(): Observable<UserProfile[]> {
+    const params = new HttpParams()
+      .set('page', '1')
+      .set('pageSize', '1000');
+
+    return this.http
+      .get<ApiResponse<PagedResult<UserProfile>>>(`${this.base}/api/v1/employees`, { params })
+      .pipe(
+        map(res => this.unwrap(res).items),
+        tap(items => this.users.set(items))
+      );
+  }
+
+  // Dedicated lightweight endpoint that HR can call (the full /users list is Admin-only).
+  // Backend already filters to Active Coaches.
+  loadActiveCoaches(): Observable<UserProfile[]> {
+    return this.http
+      .get<ApiResponse<UserProfile[]>>(`${this.base}/api/v1/users/coaches`)
+      .pipe(map(res => this.unwrap(res)));
+  }
+
   getById(id: string): Observable<UserProfile> {
     return this.http
       .get<ApiResponse<UserProfile>>(`${this.base}/api/v1/users/${id}`)

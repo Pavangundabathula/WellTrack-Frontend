@@ -43,11 +43,6 @@
         <button class="btn btn-sm btn-outline-primary flex-fill" (click)="edit.emit(program); $event.stopPropagation()">
           <i class="bi bi-pencil me-1"></i>Edit
         </button>
-        @if (isActive(program.status)) {
-          <button class="btn btn-sm btn-outline-warning" (click)="deactivate.emit(program); $event.stopPropagation()" title="Deactivate">
-            <i class="bi bi-pause-circle"></i>
-          </button>
-        }
         <button class="btn btn-sm btn-outline-danger" (click)="delete.emit(program); $event.stopPropagation()" title="Delete">
           <i class="bi bi-trash"></i>
         </button>

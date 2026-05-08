@@ -58,10 +58,7 @@
 
   <!-- Loading State -->
   @if (goalService.loading()) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="text-muted mt-3 small">Loading your goals...</p>
-    </div>
+    <wt-skeleton variant="card" [count]="6"></wt-skeleton>
   }
 
   <!-- Error State -->
@@ -75,7 +72,7 @@
   <!-- Goals Grid -->
   @else {
     <div class="row g-3">
-      @for (goal of filteredGoals; track goal.id) {
+      @for (goal of pagedGoals(); track goal.id) {
         <div class="col-12 col-md-6 col-lg-4">
           <app-goal-card
             [goal]="goal"
@@ -100,6 +97,26 @@
         </div>
       }
     </div>
+
+    <!-- Pagination -->
+    @if (totalPages() > 1) {
+      <div class="d-flex justify-content-center align-items-center gap-1 mt-4">
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                [disabled]="page() === 1" (click)="goToPage(page() - 1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button class="btn btn-sm rounded-3"
+                  [class]="p === page() ? 'btn-primary' : 'btn-outline-secondary'"
+                  (click)="goToPage(p)">{{ p }}</button>
+        }
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <span class="text-muted small ms-2">{{ page() }} / {{ totalPages() }}</span>
+      </div>
+    }
   }
 
 </div>

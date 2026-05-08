@@ -79,11 +79,11 @@ export const routes: Routes = [
             .then((m) => m.engagementRoutes),
       },
 
-      // Compliance — HR, Admin, ComplianceOfficer
+      // Compliance — Admin, ComplianceOfficer (full); HR (policies + records only, enforced per-route)
       {
         path: 'compliance',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'ComplianceOfficer'] },
+        data: { roles: ['Admin', 'ComplianceOfficer', 'HR'] },
         loadChildren: () =>
           import('./features/compliance/compliance.routes')
             .then((m) => m.complianceRoutes),

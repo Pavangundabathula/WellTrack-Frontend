@@ -6,7 +6,7 @@
       <h3 class="fw-bold mb-1">
         <i class="bi bi-activity text-success me-2"></i>Activities
       </h3>
-      <p class="text-muted mb-0">{{ filteredActivities().length }} activit{{ filteredActivities().length === 1 ? 'y' : 'ies' }} found</p>
+      <p class="text-muted mb-0">{{ totalCount() }} activit{{ totalCount() === 1 ? 'y' : 'ies' }} found</p>
     </div>
     @if (isAdmin) {
       <button class="btn btn-success px-4 fw-semibold" (click)="openCreate()">
@@ -85,13 +85,8 @@
 
   <!-- Activity grid -->
   @if (loading()) {
-    <div class="text-center py-5">
-      <div class="spinner-grow text-success me-1" style="width:12px;height:12px;"></div>
-      <div class="spinner-grow text-success me-1" style="width:12px;height:12px;animation-delay:0.2s;"></div>
-      <div class="spinner-grow text-success" style="width:12px;height:12px;animation-delay:0.4s;"></div>
-      <p class="text-muted mt-3 mb-0 fw-medium">Loading activities...</p>
-    </div>
-  } @else if (filteredActivities().length === 0) {
+    <wt-skeleton variant="card" [count]="6"></wt-skeleton>
+  } @else if (totalCount() === 0) {
     <div class="card border-0 shadow-sm">
       <div class="card-body text-center py-5 text-muted">
         <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>No activities found
@@ -99,7 +94,7 @@
     </div>
   } @else {
     <div class="row g-3">
-      @for (a of filteredActivities(); track a.id) {
+      @for (a of pagedActivities(); track a.id) {
         <div class="col-md-6 col-lg-4">
           <div class="card h-100 border-0 shadow-sm activity-card">
             <div class="card-body d-flex flex-column">
@@ -266,6 +261,26 @@
         </div>
       }
     </div>
+
+    <!-- Pagination -->
+    @if (totalPages() > 1) {
+      <div class="d-flex justify-content-center align-items-center gap-1 mt-4">
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                [disabled]="page() === 1" (click)="goToPage(page() - 1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button class="btn btn-sm rounded-3"
+                  [class]="p === page() ? 'btn-primary' : 'btn-outline-secondary'"
+                  (click)="goToPage(p)">{{ p }}</button>
+        }
+        <button class="btn btn-sm btn-outline-secondary rounded-3"
+                [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <span class="text-muted small ms-2">{{ page() }} / {{ totalPages() }}</span>
+      </div>
+    }
   }
 </div>
 

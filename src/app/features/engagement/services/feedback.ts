@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
-import { ApiResponse } from '../../../core/models/api-response.model';
+import { ApiResponse, PagedResult } from '../../../core/models/api-response.model';
 import {
   FeedbackDto,
   CreateFeedbackDto,
@@ -16,9 +17,27 @@ export class FeedbackService {
   private base = `${environment.apiUrl}/api/v1/feedback`;
 
   // ── Employee ──────────────────────────────────────────────────────────
-  /** All feedback the logged-in employee has ever submitted */
+  /** All feedback the logged-in employee has ever submitted.
+   *  Backend now returns PagedResult; we pull a large page and unwrap it
+   *  to keep the existing array contract for consumers. */
   getMyFeedback(): Observable<ApiResponse<FeedbackDto[]>> {
-    return this.http.get<ApiResponse<FeedbackDto[]>>(`${this.base}/my`);
+    const params = new HttpParams().set('page', '1').set('pageSize', '10000');
+    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(`${this.base}/my`, { params }).pipe(
+      map(res => ({
+        succeeded: res.succeeded,
+        message:   res.message,
+        data:      res.data ? res.data.items : null,
+        errors:    res.errors,
+      } as ApiResponse<FeedbackDto[]>))
+    );
+  }
+
+  /** Server-side paginated feedback for the logged-in employee. */
+  getMyFeedbackPaged(page: number, pageSize: number): Observable<ApiResponse<PagedResult<FeedbackDto>>> {
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('pageSize', String(pageSize));
+    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(`${this.base}/my`, { params });
   }
 
   getById(id: string): Observable<ApiResponse<FeedbackDto>> {
@@ -41,9 +60,25 @@ export class FeedbackService {
   }
 
   // ── HR / Admin / Coach ────────────────────────────────────────────────
-  /** All feedback (HR/Admin) */
+  /** All feedback (HR/Admin). Backend returns PagedResult; unwrap to array. */
   getAllFeedback(): Observable<ApiResponse<FeedbackDto[]>> {
-    return this.http.get<ApiResponse<FeedbackDto[]>>(this.base);
+    const params = new HttpParams().set('page', '1').set('pageSize', '10000');
+    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(this.base, { params }).pipe(
+      map(res => ({
+        succeeded: res.succeeded,
+        message:   res.message,
+        data:      res.data ? res.data.items : null,
+        errors:    res.errors,
+      } as ApiResponse<FeedbackDto[]>))
+    );
+  }
+
+  /** Server-side paginated all-feedback for HR/Admin. */
+  getAllFeedbackPaged(page: number, pageSize: number): Observable<ApiResponse<PagedResult<FeedbackDto>>> {
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('pageSize', String(pageSize));
+    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(this.base, { params });
   }
 
   /** Most recent N feedback entries */

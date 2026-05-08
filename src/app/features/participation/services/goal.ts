@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { ApiResponse } from '../../../core/models/api-response.model';
+import { ApiResponse, PagedResult } from '../../../core/models/api-response.model';
 import { finalize } from 'rxjs';
 import { CreateGoalDto, Goal, UpdateGoalDto, UpdateProgressDto } from '../models/goal.model';
 import { AuthService } from '../../../core/services/auth';
@@ -18,31 +18,73 @@ export class GoalService {
   private base = `${environment.apiUrl}/api/v1/goals`;
 
   // private signals
-  private _goals   = signal<Goal[]>([]);
-  private _loading = signal(false);
-  private _error   = signal<string | null>(null);
+  // _goals = full list (for activeGoals/completedGoals computeds, dashboard usage)
+  // _goalsPage = current page for the goals grid display
+  private _goals             = signal<Goal[]>([]);
+  private _goalsPage         = signal<Goal[]>([]);
+  private _goalsTotalCount   = signal(0);
+  private _loading           = signal(false);
+  private _error             = signal<string | null>(null);
+  // Dedupe flags so the dashboard + goals page firing loadAll() / loadPagedGoals()
+  // in the same tick don't end up issuing two identical HTTP requests.
+  private _loadAllInFlight   = false;
+  private _loadPagedInFlight = false;
 
   // expose as readonly
-  readonly goals   = this._goals.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error   = this._error.asReadonly();
-  // computed 
-  readonly totalCount     = computed(() => this._goals().length);
-  readonly activeGoals    = computed(() =>
+  readonly goals             = this._goals.asReadonly();
+  readonly goalsPage         = this._goalsPage.asReadonly();
+  readonly goalsTotalCount   = this._goalsTotalCount.asReadonly();
+  readonly loading           = this._loading.asReadonly();
+  readonly error             = this._error.asReadonly();
+  // computed
+  readonly totalCount        = computed(() => this._goals().length);
+  readonly activeGoals       = computed(() =>
     this._goals().filter(g => g.status === 'Active')
   );
-  readonly completedGoals = computed(() =>
+  readonly completedGoals    = computed(() =>
     this._goals().filter(g => g.status === 'Completed')
   );
-  // GET ALL
+  // GET ALL — fetches the full set with a large pageSize so dashboard
+  // counts (active/completed) remain accurate even with backend pagination.
   loadAll(): void {
+    if (this._loadAllInFlight) return;
+    this._loadAllInFlight = true;
     this._loading.set(true);
     this._error.set(null);
-    //http call
-    this.http.get<ApiResponse<Goal[]>>(this.base)
-      .pipe(finalize(() => this._loading.set(false)))
+    const params = new HttpParams().set('page', '1').set('pageSize', '10000');
+    this.http.get<ApiResponse<PagedResult<Goal>>>(this.base, { params })
+      .pipe(finalize(() => {
+        this._loading.set(false);
+        this._loadAllInFlight = false;
+      }))
       .subscribe({
-        next: res => this._goals.set(res.data ?? []),
+        next: res => this._goals.set(res.data?.items ?? []),
+        error: () => this._error.set('Failed to load goals')
+      });
+  }
+
+  /** Server-side paginated goals — fills _goalsPage + _goalsTotalCount. */
+  loadPagedGoals(page: number, pageSize: number, status?: string): void {
+    if (this._loadPagedInFlight) return;
+    this._loadPagedInFlight = true;
+    this._loading.set(true);
+    this._error.set(null);
+    let params = new HttpParams()
+      .set('page', String(page))
+      .set('pageSize', String(pageSize));
+    if (status && status !== 'All') params = params.set('status', status);
+    this.http.get<ApiResponse<PagedResult<Goal>>>(this.base, { params })
+      .pipe(finalize(() => {
+        this._loading.set(false);
+        this._loadPagedInFlight = false;
+      }))
+      .subscribe({
+        next: res => {
+          if (res.data) {
+            this._goalsPage.set(res.data.items);
+            this._goalsTotalCount.set(res.data.totalCount);
+          }
+        },
         error: () => this._error.set('Failed to load goals')
       });
   }
@@ -59,7 +101,11 @@ export class GoalService {
       .pipe(finalize(() => this._loading.set(false)))
       .subscribe({
         next: res => {
+          // Keep both views in sync — full list for dashboard counts,
+          // paged list so the new goal appears immediately.
           this._goals.update(list => [...list, res.data!]);
+          this._goalsPage.update(list => [res.data!, ...list]);
+          this._goalsTotalCount.update(n => n + 1);
           this.toast.success('Goal created successfully!');
           onSuccess?.();
         },
@@ -80,6 +126,9 @@ export class GoalService {
             this._goals.update(list =>
               list.map(g => g.id === id ? (res.data as Goal) : g)
             );
+            this._goalsPage.update(list =>
+              list.map(g => g.id === id ? (res.data as Goal) : g)
+            );
           }
           this.toast.success('Progress updated!');
         },
@@ -88,7 +137,7 @@ export class GoalService {
   }
 
   extendDeadline(id: string, newEndDate: string): void {
-    const goal = this._goals().find(g => g.id === id);
+    const goal = this._goals().find(g => g.id === id) ?? this._goalsPage().find(g => g.id === id);
     if (!goal) return;
 
     const payload: UpdateGoalDto = {
@@ -107,6 +156,9 @@ export class GoalService {
             this._goals.update(list =>
               list.map(g => g.id === id ? res.data! : g)
             );
+            this._goalsPage.update(list =>
+              list.map(g => g.id === id ? res.data! : g)
+            );
           }
           this.toast.success('Deadline extended!');
         },
@@ -123,6 +175,8 @@ export class GoalService {
         {
           next: () => {
             this._goals.update(list => list.filter(x => x.id !== id));
+            this._goalsPage.update(list => list.filter(x => x.id !== id));
+            this._goalsTotalCount.update(n => Math.max(0, n - 1));
             this.toast.success('Goal deleted.');
           },
           error: () => this.toast.error('Failed to delete goal.')

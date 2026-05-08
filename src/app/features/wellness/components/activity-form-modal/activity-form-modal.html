@@ -81,14 +81,27 @@
                 <app-date-picker
                   mode="datetime"
                   placeholder="Select date & time"
-                  [min]="mode === 'edit' ? null : nowMin"
+                  [min]="mode === 'edit' ? null : dateMin()"
+                  [max]="dateMax()"
                   [invalid]="createForm.controls.date.invalid && createForm.controls.date.touched"
                   formControlName="date">
                 </app-date-picker>
-                @if (createForm.controls.date.touched && createForm.controls.date.hasError('required')) {
-                  <div class="text-danger small mt-1">Date is required.</div>
-                } @else if (createForm.controls.date.touched && createForm.controls.date.hasError('pastDate')) {
-                  <div class="text-danger small mt-1">Date &amp; time cannot be in the past.</div>
+                @if (createForm.controls.date.touched) {
+                  @if (createForm.controls.date.hasError('required')) {
+                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Date is required.</div>
+                  } @else if (createForm.controls.date.hasError('pastDate')) {
+                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Date &amp; time cannot be in the past.</div>
+                  } @else if (createForm.controls.date.hasError('beforeProgramStart')) {
+                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Activity must be on or after the program start date.</div>
+                  } @else if (createForm.controls.date.hasError('afterProgramEnd')) {
+                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Activity must be on or before the program end date.</div>
+                  }
+                }
+                @if (createForm.controls.programID.value && dateMax()) {
+                  <div class="form-text text-muted mt-1">
+                    <i class="bi bi-calendar-range me-1"></i>
+                    Allowed window: <strong>{{ dateMin() | slice:0:10 }}</strong> → <strong>{{ dateMax()! | slice:0:10 }}</strong>
+                  </div>
                 }
               </div>
               <div class="col-md-5">

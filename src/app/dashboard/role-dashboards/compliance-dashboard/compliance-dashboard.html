@@ -1,0 +1,130 @@
+<div>
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Compliance Workspace 📋</h4>
+      <p class="text-muted small mb-0">
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold">Compliance Officer</span>
+        &nbsp;Author audits and report compliance issues.
+      </p>
+    </div>
+    <span class="text-muted small">{{ today | date:'EEEE, MMMM d, y' }}</span>
+  </div>
+
+  <!-- Stat tiles — skeleton on first load -->
+  @if ((complianceSvc.auditsLoading() || complianceSvc.recordsLoading())
+        && complianceSvc.audits().length === 0
+        && complianceSvc.records().length === 0) {
+    <div class="mb-4">
+      <wt-skeleton variant="stat-card" [count]="4"></wt-skeleton>
+    </div>
+  } @else {
+  <div class="row g-3 mb-4">
+    @for (s of stats(); track s.label) {
+      <div class="col-6 col-md-3">
+        <a [routerLink]="s.route"
+           class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center"
+                 style="width:44px;height:44px;"
+                 [ngClass]="'bg-' + s.tone + '-subtle'">
+              <i class="bi {{ s.icon }} fs-5" [ngClass]="'text-' + s.tone"></i>
+            </div>
+            <div>
+              <p class="mb-0 text-muted small">{{ s.label }}</p>
+              <h5 class="mb-0 fw-bold text-dark">{{ s.value }}</h5>
+            </div>
+          </div>
+          <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">{{ s.sub }}</p>
+        </a>
+      </div>
+    }
+  </div>
+  }
+
+  <!-- Drafts reminder -->
+  @if (myDraftAudits().length > 0) {
+    <div class="alert alert-primary border-0 rounded-4 d-flex align-items-center justify-content-between gap-3 mb-4 flex-wrap">
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-pencil-square fs-5"></i>
+        <div>
+          <p class="mb-0 fw-bold small">
+            {{ myDraftAudits().length }} audit draft{{ myDraftAudits().length > 1 ? 's' : '' }} not yet submitted
+          </p>
+          <p class="mb-0 text-muted" style="font-size:0.72rem;">Submit when ready so an Admin can review.</p>
+        </div>
+      </div>
+      <a routerLink="/compliance/audits" class="btn btn-sm btn-primary rounded-3">
+        Open Audits →
+      </a>
+    </div>
+  }
+
+  <!-- HR closed the loop — the feel-good moment -->
+  @if (myResolvedReports().length > 0) {
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-success-subtle">
+      <div class="card-body bg-white rounded-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="fw-bold mb-0 text-success">
+            <i class="bi bi-check-circle-fill me-2"></i>HR closed the loop on your reports
+          </h6>
+          <a routerLink="/compliance/records" class="btn btn-sm btn-link text-success text-decoration-none p-0">
+            View all →
+          </a>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          @for (r of myResolvedReports(); track r.id) {
+            <div class="wt-severity-row p-3 rounded-3" [attr.data-sev]="r.severity">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div class="fw-semibold small">{{ r.issueType }}</div>
+                <span class="text-muted" style="font-size:0.7rem;">
+                  {{ (r.updatedAt || r.createdAt) | date:'MMM d' }}
+                </span>
+              </div>
+              <div class="text-muted mb-2" style="font-size:0.72rem;">
+                {{ r.programName || 'General' }} · {{ r.policyName }}
+              </div>
+              @if (r.resolutionNotes) {
+                <div class="bg-success-subtle rounded-3 p-2 d-flex gap-2">
+                  <i class="bi bi-chat-quote-fill text-success flex-shrink-0" style="font-size:0.85rem;"></i>
+                  <p class="mb-0 small" style="line-height:1.45;">
+                    <span class="fw-semibold">HR replied:</span> {{ r.resolutionNotes }}
+                  </p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Quick actions -->
+  <div class="row g-3">
+    <div class="col-md-4">
+      <a routerLink="/compliance/audits"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-shield-check text-primary fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Log New Audit</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Document a compliance review</p>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a routerLink="/compliance/records"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-clipboard-plus text-warning fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Report Issue</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Raise a new compliance issue</p>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a routerLink="/compliance/policies"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-file-earmark-text text-success fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Policies</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Reference all org policies</p>
+      </a>
+    </div>
+  </div>
+</div>

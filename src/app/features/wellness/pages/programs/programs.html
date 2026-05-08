@@ -6,7 +6,7 @@
       <h3 class="fw-bold mb-1">
         <i class="bi bi-heart-pulse-fill text-success me-2"></i>Wellness Programs
       </h3>
-      <p class="text-muted mb-0">{{ filteredPrograms().length }} program(s) found</p>
+      <p class="text-muted mb-0">{{ totalCount() }} program(s) found</p>
     </div>
     @if (isAdmin) {
       <button class="btn btn-success px-4 fw-semibold" (click)="openCreate()">
@@ -75,9 +75,9 @@
 
   <!-- Program Cards Grid -->
   @if (!loading()) {
-    @if (filteredPrograms().length > 0) {
+    @if (totalCount() > 0) {
       <div class="row g-4">
-        @for (program of filteredPrograms(); track program.id) {
+        @for (program of pagedPrograms(); track program.id) {
           <div class="col-12 col-md-6 col-lg-4 program-tile" (click)="goToActivities(program)" role="button">
             <app-program-card
               [program]="program"
@@ -85,12 +85,31 @@
               [issueCount]="issuesPerProgram()[program.id] ?? 0"
               (edit)="openEdit($event)"
               (delete)="confirmDelete($event)"
-              (deactivate)="confirmDeactivate($event)"
               (issueClick)="viewIssues(program.id)">
             </app-program-card>
           </div>
         }
       </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="d-flex justify-content-center align-items-center gap-1 mt-4">
+          <button class="btn btn-sm btn-outline-secondary rounded-3"
+                  [disabled]="page() === 1" (click)="goToPage(page() - 1)">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button class="btn btn-sm rounded-3"
+                    [class]="p === page() ? 'btn-primary' : 'btn-outline-secondary'"
+                    (click)="goToPage(p)">{{ p }}</button>
+          }
+          <button class="btn btn-sm btn-outline-secondary rounded-3"
+                  [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+          <span class="text-muted small ms-2">{{ page() }} / {{ totalPages() }}</span>
+        </div>
+      }
     } @else {
       <div class="text-center py-5 text-muted">
         <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
@@ -180,15 +199,13 @@
 .program-tile:hover { transform: translateY(-2px); }
 </style>
 
-<!-- Confirm Dialog -->
+<!-- Confirm Delete Dialog -->
 <app-confirm-modal
   [visible]="showConfirm()"
-  [title]="confirmAction() === 'delete' ? 'Delete Program' : 'Deactivate Program'"
-  [message]="confirmAction() === 'delete'
-    ? 'Are you sure you want to permanently delete this program? This cannot be undone.'
-    : 'Are you sure you want to deactivate this program?'"
-  [confirmLabel]="confirmAction() === 'delete' ? 'Delete' : 'Deactivate'"
-  [confirmClass]="confirmAction() === 'delete' ? 'btn-danger' : 'btn-warning'"
+  title="Delete Program"
+  message="Are you sure you want to permanently delete this program? This cannot be undone."
+  confirmLabel="Delete"
+  confirmClass="btn-danger"
   (confirmed)="onConfirmed()"
   (cancelled)="showConfirm.set(false)">
 </app-confirm-modal>

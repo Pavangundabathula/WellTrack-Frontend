@@ -2,6 +2,8 @@
 export interface FeedbackDto {
   id: string;
   programID: string;
+  activityID?: string | null;
+  activityTitle?: string | null;
   employeeID: string;
   rating: number;
   comments: string | null;
@@ -12,6 +14,7 @@ export interface FeedbackDto {
 export interface CreateFeedbackDto {
   programId: string;
   activityId?: string;
+  activityTitle?: string;
   rating: number;
   comments?: string;
 }

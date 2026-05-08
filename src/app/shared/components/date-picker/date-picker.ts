@@ -36,6 +36,7 @@ function sameDate(a: Date, b: Date): boolean {
 export class DatePicker implements ControlValueAccessor {
   @Input() mode: 'date' | 'datetime' = 'date';
   @Input() min: string | null = null;
+  @Input() max: string | null = null;
   @Input() placeholder = 'Select a date';
   @Input() invalid = false;
 
@@ -48,12 +49,17 @@ export class DatePicker implements ControlValueAccessor {
 
   isOpen        = signal(false);
   disabled      = signal(false);
-  rawValue      = signal<string>('');             // outward-facing ISO string
+  rawValue      = signal<string>('');
   selectedDate  = signal<Date | null>(null);
   viewYear      = signal(new Date().getFullYear());
   viewMonth     = signal(new Date().getMonth());
   hour          = signal(9);
   minute        = signal(0);
+
+  // Fixed-position coordinates for the popover (avoids overflow-clip inside modals)
+  popoverTop    = signal(0);
+  popoverLeft   = signal(0);
+  popoverWidth  = signal(320);
 
   // What to show in the fake input
   display = computed(() => {
@@ -68,12 +74,12 @@ export class DatePicker implements ControlValueAccessor {
   grid = computed<DayCell[]>(() => {
     const y = this.viewYear();
     const m = this.viewMonth();
-    const today = startOfDay(new Date());
+    const today   = startOfDay(new Date());
     const minDate = this.min ? startOfDay(new Date(this.min)) : null;
+    const maxDate = this.max ? startOfDay(new Date(this.max)) : null;
     const sel = this.selectedDate();
 
     const firstOfMonth = new Date(y, m, 1);
-    // Start grid on the Sunday before/on the 1st
     const start = new Date(firstOfMonth);
     start.setDate(firstOfMonth.getDate() - firstOfMonth.getDay());
 
@@ -87,7 +93,7 @@ export class DatePicker implements ControlValueAccessor {
         inMonth: d.getMonth() === m,
         isToday: sameDate(d, today),
         isSelected: !!sel && sameDate(d, sel),
-        disabled: !!minDate && d < minDate,
+        disabled: (!!minDate && d < minDate) || (!!maxDate && d > maxDate),
       });
     }
     return cells;
@@ -123,6 +129,17 @@ export class DatePicker implements ControlValueAccessor {
       const d = this.selectedDate() ?? new Date();
       this.viewYear.set(d.getFullYear());
       this.viewMonth.set(d.getMonth());
+      // Calculate fixed position from the trigger button's screen rect
+      const trigger = this.elementRef.nativeElement.querySelector('.dp-input') as HTMLElement;
+      if (trigger) {
+        const rect   = trigger.getBoundingClientRect();
+        const popH   = 420; // approx popover height
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const top    = spaceBelow >= popH ? rect.bottom + 6 : rect.top - popH - 6;
+        this.popoverTop.set(Math.max(8, top));
+        this.popoverLeft.set(Math.min(rect.left, window.innerWidth - 332));
+        this.popoverWidth.set(Math.max(320, rect.width));
+      }
     }
     this.isOpen.update(v => !v);
     if (!this.isOpen()) this.onTouched();
@@ -150,6 +167,7 @@ export class DatePicker implements ControlValueAccessor {
   selectToday(): void {
     const t = new Date();
     if (this.min && startOfDay(t) < startOfDay(new Date(this.min))) return;
+    if (this.max && startOfDay(t) > startOfDay(new Date(this.max))) return;
     this.selectedDate.set(t);
     this.viewMonth.set(t.getMonth());
     this.viewYear.set(t.getFullYear());

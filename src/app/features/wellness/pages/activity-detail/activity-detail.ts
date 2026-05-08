@@ -7,6 +7,8 @@ import { ActivityService } from '../../services/activity';
 import { AuthService } from '../../../../core/services/auth';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ActivityDto } from '../../models/activity.model';
+import { FeedbackService } from '../../../engagement/services/feedback';
+import { FeedbackPopup } from '../../../engagement/components/feedback-popup/feedback-popup';
 
 function normalizeStatus(status: any): string {
   if (typeof status === 'number') {
@@ -42,18 +44,19 @@ function toEmbedUrl(url?: string | null): string | null {
 @Component({
   selector: 'app-activity-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FeedbackPopup],
   templateUrl: './activity-detail.html',
   styleUrl: './activity-detail.scss',
 })
 export class ActivityDetail implements OnInit {
-  private route          = inject(ActivatedRoute);
-  private router         = inject(Router);
+  private route           = inject(ActivatedRoute);
+  private router          = inject(Router);
   private activityService = inject(ActivityService);
-  private auth           = inject(AuthService);
-  private toast          = inject(ToastService);
-  private sanitizer      = inject(DomSanitizer);
-  private destroyRef     = inject(DestroyRef);
+  private auth            = inject(AuthService);
+  private toast           = inject(ToastService);
+  private sanitizer       = inject(DomSanitizer);
+  private feedbackSvc     = inject(FeedbackService);
+  private destroyRef      = inject(DestroyRef);
 
   loading  = signal(true);
   error    = signal<string | null>(null);
@@ -62,6 +65,9 @@ export class ActivityDetail implements OnInit {
   isAdmin    = this.auth.isHROrAdmin();
   isCoach    = this.auth.isCoach();
   isEmployee = this.auth.isEmployee();
+
+  // ── Feedback popup state ─────────────────────────────────────────
+  showFeedbackPopup = signal(false);
 
   embedUrl = computed<SafeResourceUrl | null>(() => {
     const a = this.activity();
@@ -98,11 +104,18 @@ export class ActivityDetail implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.toast.success('Marked as completed!');
-          this.fetch(a.id);
+          this.toast.success('Marked as completed! 🎉');
+          this.fetch(a.id);       // refresh hasAttended flag
+          // Show feedback popup — only once per program (backend enforces uniqueness;
+          // if already submitted, the popup will silently close)
+          this.showFeedbackPopup.set(true);
         },
         error: (err) => this.toast.error(err.message ?? 'Failed to mark complete.')
       });
+  }
+
+  onFeedbackDismissed(): void {
+    this.showFeedbackPopup.set(false);
   }
 
   leaveActivity(): void {

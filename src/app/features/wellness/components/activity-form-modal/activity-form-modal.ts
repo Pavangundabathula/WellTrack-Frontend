@@ -1,5 +1,38 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { AbstractControl, FormBuilder, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
+
+// "YYYY-MM-DDTHH:mm" in local time
+function toLocalIsoMinute(d: Date): string {
+  d.setSeconds(0, 0);
+  const y  = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${mo}-${dd}T${hh}:${mm}`;
+}
+
+function nowIsoMinute(): string { return toLocalIsoMinute(new Date()); }
+
+function notInPastDateTime(control: AbstractControl): ValidationErrors | null {
+  const v = control.value;
+  if (!v) return null;
+  return new Date(v).getTime() < Date.now() ? { pastDate: true } : null;
+}
+
+function withinProgramRange(start: string, end: string) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (!v || !start || !end) return null;
+    const d  = new Date(v).getTime();
+    const s  = new Date(start).getTime();
+    const e  = new Date(end);
+    e.setHours(23, 59, 59, 999);
+    if (d < s) return { beforeProgramStart: { start } };
+    if (d > e.getTime()) return { afterProgramEnd: { end } };
+    return null;
+  };
+}
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivityService } from '../../services/activity';
@@ -31,6 +64,11 @@ export class ActivityFormModal implements OnInit {
   error          = signal<string | null>(null);
   loadingCoaches = signal(false);
   coaches        = signal<UserProfile[]>([]);
+  nowMin         = nowIsoMinute();
+
+  // Date picker bounds — updated when program is selected
+  dateMin = signal(this.nowMin);
+  dateMax = signal<string | null>(null);
 
   activityTypes = ['Yoga', 'Running', 'Workshop', 'Meditation', 'HIIT', 'Cycling', 'Swimming', 'Nutrition', 'Other'];
 
@@ -78,6 +116,22 @@ export class ActivityFormModal implements OnInit {
     }
     this.loadCoaches();
 
+    // Track the picked program so the date picker can clamp to its window.
+    this.createForm.controls.programID.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => this.selectedProgramId.set(id ?? ''));
+
+    // In edit mode allow keeping the existing date (it might already be in the past).
+    if (this.mode === 'edit') {
+      this.createForm.controls.date.removeValidators(notInPastDateTime);
+      this.createForm.controls.date.updateValueAndValidity({ emitEvent: false });
+    }
+
+    // Watch program selection → update date bounds + validator
+    this.createForm.controls.programID.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(programId => this.onProgramSelected(programId ?? ''));
+
     // Pre-fill the form when editing an existing activity.
     if (this.mode === 'edit' && this.activity) {
       const a = this.activity;
@@ -104,15 +158,63 @@ export class ActivityFormModal implements OnInit {
     }
   }
 
+  private onProgramSelected(programId: string): void {
+    const dateCtrl = this.createForm.controls.date;
+
+    // Clear program-range validators first
+    dateCtrl.removeValidators(dateCtrl.validator ?? []);
+    if (this.mode !== 'edit') dateCtrl.addValidators([Validators.required, notInPastDateTime]);
+    else                       dateCtrl.addValidators(Validators.required);
+
+    if (!programId) {
+      this.dateMin.set(this.nowMin);
+      this.dateMax.set(null);
+      dateCtrl.updateValueAndValidity({ emitEvent: false });
+      return;
+    }
+
+    const program = this.programService.programs().find(p => p.id === programId);
+    if (!program) return;
+
+    // min = max(now, programStart)
+    const programStart = new Date(program.startDate);
+    const now          = new Date();
+    const minDate      = programStart > now ? programStart : now;
+    this.dateMin.set(toLocalIsoMinute(new Date(minDate)));
+
+    // max = program end date end-of-day
+    const endDate = new Date(program.endDate);
+    endDate.setHours(23, 59, 0, 0);
+    this.dateMax.set(toLocalIsoMinute(new Date(endDate)));
+
+    // Add range validator
+    dateCtrl.addValidators(withinProgramRange(program.startDate, program.endDate));
+
+    // Reset date if it's now out of the allowed range
+    const current = dateCtrl.value;
+    if (current) {
+      const d = new Date(current).getTime();
+      if (d < new Date(program.startDate).getTime() || d > endDate.getTime()) {
+        dateCtrl.reset('');
+      }
+    }
+
+    dateCtrl.updateValueAndValidity({ emitEvent: false });
+  }
+
   private loadCoaches(): void {
+    // Reuse cached users only if any coaches are present (Admin already loaded the
+    // full list). HR cannot hit /api/v1/users (Admin-only) so we fall back to the
+    // dedicated /api/v1/users/coaches endpoint that's open to HR + Admin.
     const cached = this.userAdminService.users().filter(u => u.role === 'Coach' && u.status === 'Active');
     if (cached.length > 0) { this.coaches.set(cached); return; }
+
     this.loadingCoaches.set(true);
-    this.userAdminService.loadUsers()
+    this.userAdminService.loadActiveCoaches()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (users) => {
-          this.coaches.set(users.filter(u => u.role === 'Coach' && u.status === 'Active'));
+        next: (coaches) => {
+          this.coaches.set(coaches);
           this.loadingCoaches.set(false);
         },
         error: () => this.loadingCoaches.set(false),

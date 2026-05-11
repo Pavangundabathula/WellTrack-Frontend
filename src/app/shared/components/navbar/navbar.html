@@ -13,6 +13,18 @@
       <span class="badge bg-success-subtle text-success ms-1 fw-medium">{{ userRole }}</span>
     </span>
 
+    <!-- Theme toggle -->
+    <button class="btn btn-sm theme-toggle rounded-circle d-flex align-items-center justify-content-center border-0"
+            style="width:38px; height:38px;"
+            (click)="theme.toggle()"
+            [title]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+      @if (theme.isDark()) {
+        <i class="bi bi-sun-fill text-warning fs-6"></i>
+      } @else {
+        <i class="bi bi-moon-stars-fill text-secondary fs-6"></i>
+      }
+    </button>
+
     <!-- Avatar dropdown -->
     <div class="dropdown">
       <button

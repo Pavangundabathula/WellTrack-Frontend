@@ -1,15 +1,23 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from '../../core/guards/role-guard';
 
-/**
- * Compliance module routes — loaded inside MainLayout.
- * Protected: HR & Admin roles only (roleGuard applied in app.routes.ts).
- * Member 5: Add your compliance pages here.
- * Path prefix: /compliance/...
- *
- * API endpoints (reference):
- *   GET  /api/v1/compliance
- *   POST /api/v1/compliance
- */
 export const complianceRoutes: Routes = [
-  // { path: '', loadComponent: () => import('./pages/compliance-list/compliance-list').then(m => m.ComplianceList) },
+  { path: '', redirectTo: 'records', pathMatch: 'full' },
+  {
+    path: 'policies',
+    // Admin + ComplianceOfficer + HR can view policies (HR is read-only)
+    loadComponent: () => import('./pages/policies/policies').then(m => m.Policies)
+  },
+  {
+    path: 'records',
+    // Admin + ComplianceOfficer + HR can view reported issues
+    loadComponent: () => import('./pages/compliance-records/compliance-records').then(m => m.ComplianceRecords)
+  },
+  {
+    path: 'audits',
+    // Audits are not visible to HR — only Admin (review) + ComplianceOfficer (log)
+    canActivate: [roleGuard],
+    data: { roles: ['Admin', 'ComplianceOfficer'] },
+    loadComponent: () => import('./pages/audit-logs/audit-logs').then(m => m.AuditLogs)
+  },
 ];

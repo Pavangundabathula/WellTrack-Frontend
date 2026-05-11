@@ -1,37 +1,29 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink }        from '@angular/router';
-import { CommonModule, DatePipe } from '@angular/common';
-import { AuthService }       from '../core/services/auth';
-imports: [RouterLink]
+import { CommonModule }       from '@angular/common';
+import { AuthService }        from '../core/services/auth';
+
+import { AdminDashboard }      from './role-dashboards/admin-dashboard/admin-dashboard';
+import { HrDashboard }         from './role-dashboards/hr-dashboard/hr-dashboard';
+import { ComplianceDashboard } from './role-dashboards/compliance-dashboard/compliance-dashboard';
+import { CoachDashboard }      from './role-dashboards/coach-dashboard/coach-dashboard';
+import { EmployeeDashboard }   from './role-dashboards/employee-dashboard/employee-dashboard';
+
+/**
+ * Thin shell: reads the current user's role and renders the matching
+ * role-specific dashboard component. Each role component owns its data
+ * loading, signals and template — keeps things separated so HR-only
+ * changes never accidentally break Admin's view (and vice-versa).
+ */
 @Component({
-  selector:    'app-dashboard',
-  standalone:  true,
-  imports:     [RouterLink, CommonModule, DatePipe],
+  selector:   'app-dashboard',
+  standalone: true,
+  imports: [
+    CommonModule,
+    AdminDashboard, HrDashboard, ComplianceDashboard, CoachDashboard, EmployeeDashboard,
+  ],
   templateUrl: './dashboard.html',
-  styleUrl:    './dashboard.scss',
 })
 export class Dashboard {
-  readonly auth = inject(AuthService);
-
-  get userName(): string { return this.auth.getCurrentName(); }
-  get userRole():  string { return this.auth.getCurrentRole();  }
-  get isHROrAdmin(): boolean { return this.auth.isHROrAdmin(); }
-
-  readonly today = new Date();
-
-  /** Quick-action cards shown to every logged-in user */
-  readonly quickActions = [
-    { label: 'My Goals',        icon: 'bi-bullseye',              route: '/participation/goals',            color: 'text-primary'  },
-    { label: 'Wellness Programs', icon: 'bi-activity',            route: '/wellness',                       color: 'text-success'  },
-    { label: 'My Participation', icon: 'bi-person-check',         route: '/participation',                  color: 'text-info'     },
-    { label: 'Tracker',          icon: 'bi-bar-chart-line',       route: '/engagement/tracker',             color: 'text-warning'  },
-    { label: 'Notifications',    icon: 'bi-bell',                 route: '/notifications',                  color: 'text-secondary'},
-    { label: 'My Profile',       icon: 'bi-person-circle',        route: '/identity/profile',               color: 'text-dark'     },
-  ];
-
-  /** Admin/HR-only quick actions */
-  readonly adminActions = [
-    { label: 'Compliance',  icon: 'bi-shield-check',              route: '/compliance',  color: 'text-danger'  },
-    { label: 'Reports',     icon: 'bi-file-earmark-bar-graph',    route: '/reporting',   color: 'text-primary' },
-  ];
+  private auth = inject(AuthService);
+  get role(): string { return this.auth.getCurrentRole() || 'Employee'; }
 }

@@ -21,11 +21,12 @@ function normalizeStatus(status: any): string {
 })
 export class ProgramCard {
   @Input() program!: ProgramDto;
-  @Input() isAdmin = false;
+  @Input() isAdmin    = false;
+  @Input() issueCount = 0;
 
   @Output() edit       = new EventEmitter<ProgramDto>();
   @Output() delete     = new EventEmitter<ProgramDto>();
-  @Output() deactivate = new EventEmitter<ProgramDto>();
+  @Output() issueClick = new EventEmitter<void>();
 
   statusLabel(status: any): string {
     const s = normalizeStatus(status);
@@ -55,7 +56,4 @@ export class ProgramCard {
     }
   }
 
-  isActive(status: any): boolean {
-    return normalizeStatus(status) === 'active';
-  }
 }

@@ -98,7 +98,10 @@
             @if (a.hasAttended) {
               <div class="alert alert-success d-flex align-items-center gap-2">
                 <i class="bi bi-check-circle-fill"></i>
-                <div>You've completed this activity. Nice work!</div>
+                <div>
+                  You've completed this activity. Nice work!
+                  <a routerLink="/engagement/feedback" class="alert-link ms-1">View your feedback</a>
+                </div>
               </div>
             }
           } @else if (isEmployee) {
@@ -133,6 +136,17 @@
 
       </div>
     </div>
+
+    <!-- ── Feedback popup — appears after employee marks as completed ── -->
+    <app-feedback-popup
+      [show]="showFeedbackPopup()"
+      [programId]="a.programID"
+      [programName]="a.programName"
+      [activityId]="a.id"
+      [activityTitle]="a.title"
+      (dismissed)="onFeedbackDismissed()">
+    </app-feedback-popup>
+
   }
 </div>
 

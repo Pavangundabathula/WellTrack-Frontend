@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink }        from '@angular/router';
 import { CommonModule }      from '@angular/common';
 import { AuthService }       from '../../../core/services/auth';
+import { ThemeService }      from '../../../core/services/theme.service';
 
 @Component({
   selector:    'app-navbar',
@@ -11,7 +12,8 @@ import { AuthService }       from '../../../core/services/auth';
   styleUrl:    './navbar.scss',
 })
 export class Navbar {
-  readonly auth = inject(AuthService);
+  readonly auth  = inject(AuthService);
+  readonly theme = inject(ThemeService);
 
   get userName(): string { return this.auth.getCurrentName(); }
   get userRole():  string { return this.auth.getCurrentRole();  }

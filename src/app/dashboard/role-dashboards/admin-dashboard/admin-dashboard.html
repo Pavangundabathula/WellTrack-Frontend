@@ -1,0 +1,98 @@
+<div>
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Admin Console 🛡️</h4>
+      <p class="text-muted small mb-0">
+        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1 fw-semibold">Admin</span>
+        &nbsp;Oversight summary across the organization.
+      </p>
+    </div>
+    <span class="text-muted small">{{ today | date:'EEEE, MMMM d, y' }}</span>
+  </div>
+
+  <!-- Stat tiles — skeleton on first load -->
+  @if (complianceSvc.recordsLoading() && complianceSvc.records().length === 0) {
+    <div class="mb-4">
+      <wt-skeleton variant="stat-card" [count]="4"></wt-skeleton>
+    </div>
+  } @else {
+  <div class="row g-3 mb-4">
+    @for (s of stats(); track s.label) {
+      <div class="col-6 col-md-3">
+        <a [routerLink]="s.route"
+           class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center"
+                 style="width:44px;height:44px;"
+                 [ngClass]="'bg-' + s.tone + '-subtle'">
+              <i class="bi {{ s.icon }} fs-5" [ngClass]="'text-' + s.tone"></i>
+            </div>
+            <div>
+              <p class="mb-0 text-muted small">{{ s.label }}</p>
+              <h5 class="mb-0 fw-bold text-dark">{{ s.value }}</h5>
+            </div>
+          </div>
+          <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">{{ s.sub }}</p>
+        </a>
+      </div>
+    }
+  </div>
+  }
+
+  <!-- Audits awaiting review -->
+  @if (pendingAudits().length > 0) {
+    <div class="alert alert-warning border-0 rounded-4 d-flex align-items-center justify-content-between gap-3 mb-4 flex-wrap">
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-clipboard-check fs-5"></i>
+        <div>
+          <p class="mb-0 fw-bold small">
+            {{ pendingAudits().length }} audit{{ pendingAudits().length > 1 ? 's' : '' }} awaiting your review
+          </p>
+          <p class="mb-0 text-muted" style="font-size:0.72rem;">
+            Submitted by Compliance Officer — approve or reject to close the loop.
+          </p>
+        </div>
+      </div>
+      <a routerLink="/compliance/audits" class="btn btn-sm btn-warning rounded-3 text-white fw-semibold">
+        Review Audits →
+      </a>
+    </div>
+  }
+
+  <!-- Quick actions -->
+  <div class="row g-3">
+    <div class="col-md-3">
+      <a routerLink="/identity/users"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-people text-primary fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Users</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Manage accounts</p>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a routerLink="/compliance/audits"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-patch-check text-warning fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Audit Reviews</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Approve / reject</p>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a routerLink="/compliance/records"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-eye-fill text-info fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Issue Oversight</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">View all reports</p>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a routerLink="/reporting"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-graph-up text-success fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Reports</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Org-wide insights</p>
+      </a>
+    </div>
+  </div>
+</div>

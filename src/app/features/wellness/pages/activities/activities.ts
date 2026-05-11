@@ -2,8 +2,9 @@ import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs/operators';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { combineLatest, EMPTY } from 'rxjs';
+import { catchError, debounceTime, switchMap } from 'rxjs/operators';
 import { ActivityService } from '../../services/activity';
 import { ProgramService } from '../../services/program';
 import { AuthService } from '../../../../core/services/auth';
@@ -12,7 +13,10 @@ import { ActivityFormModal, ActivityModalMode } from '../../components/activity-
 import { AttendanceModal } from '../../components/attendance-modal/attendance-modal';
 import { ResourceModal } from '../../components/resource-modal/resource-modal';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
+import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { ActivityDto } from '../../models/activity.model';
+import { ParticipationService } from '../../../../features/participation/services/participation';
+import { ComplianceService } from '../../../compliance/services/compliance';
 
 // StatusType: Active=1, Inactive=2, Pending=3, Completed=4, Cancelled=5, Archived=6
 // In our flow: Active=Scheduled (default), Pending=InProgress, Completed=Done, Cancelled.
@@ -29,18 +33,28 @@ type ConfirmAction = 'complete' | 'cancel' | 'start';
 @Component({
   selector: 'app-activities',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ResourceModal, ConfirmModal],
+  imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ResourceModal, ConfirmModal, Skeleton],
   templateUrl: './activities.html',
   styleUrl: './activities.scss',
 })
 export class Activities implements OnInit {
-  protected activityService = inject(ActivityService);
-  protected programService  = inject(ProgramService);
-  private auth              = inject(AuthService);
-  private toast             = inject(ToastService);
-  private router            = inject(Router);
-  private route             = inject(ActivatedRoute);
-  private destroyRef        = inject(DestroyRef);
+  protected activityService  = inject(ActivityService);
+  protected programService   = inject(ProgramService);
+  private auth               = inject(AuthService);
+  private toast              = inject(ToastService);
+  private router             = inject(Router);
+  private route              = inject(ActivatedRoute);
+  private destroyRef         = inject(DestroyRef);
+  private participationSvc   = inject(ParticipationService);
+  protected complianceSvc    = inject(ComplianceService);
+
+  issuesPerActivity = computed(() => {
+    const map: Record<string, number> = {};
+    this.complianceSvc.records()
+      .filter(r => r.status !== 'Closed' && r.activityId)
+      .forEach(r => { map[r.activityId!] = (map[r.activityId!] ?? 0) + 1; });
+    return map;
+  });
 
   loading          = signal(false);
   searchTerm       = signal('');
@@ -48,6 +62,98 @@ export class Activities implements OnInit {
   statusFilter     = signal('');
   modeFilter       = signal('');
   viewMode         = signal<'today' | 'upcoming' | 'completed'>('today');
+
+  // ── Pagination (server-side) ──────────────────────────────────────
+  // pagedActivities holds the current page items returned by the server.
+  // totalCount holds the server-reported total across all pages.
+  page             = signal(1);
+  pageSize         = 9;
+  pagedActivities  = signal<ActivityDto[]>([]);
+  totalCount       = signal(0);
+  totalPages       = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
+
+  constructor() {
+    // Filter-driven reloads pipeline (handles BOTH initial load and subsequent
+    // user filter changes — single source of truth):
+    //   • combineLatest emits the initial signal values synchronously on
+    //     subscribe; ngOnInit's `programFilter.set(programId)` from route
+    //     params re-emits a microtask later. debounceTime coalesces both
+    //     into ONE HTTP request.
+    //   • debounceTime — coalesces rapid keystrokes in the search box so we
+    //     don't hammer the API on every letter (also handles the init batch).
+    //   • switchMap — when a new filter combo arrives, the previous in-flight
+    //     HTTP request is unsubscribed (cancels the XHR) so out-of-order
+    //     responses can't clobber the UI.
+    combineLatest([
+      toObservable(this.searchTerm),
+      toObservable(this.programFilter),
+      toObservable(this.statusFilter),
+      toObservable(this.modeFilter),
+      toObservable(this.viewMode),
+    ]).pipe(
+      debounceTime(250),
+      switchMap(([search, program, status, mode, view]) => {
+        this.page.set(1);
+        this.loading.set(true);
+        return this.activityService.loadPagedActivities(
+          1, this.pageSize,
+          program || undefined,
+          search  || undefined,
+          mode    || undefined,
+          status  || undefined,
+          view,
+        ).pipe(
+          // Local catchError keeps the outer stream alive on transient failures
+          catchError(err => {
+            this.toast.error(err?.message ?? 'Failed to load activities.');
+            this.loading.set(false);
+            return EMPTY;
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.pagedActivities.set(result.items);
+      this.totalCount.set(result.totalCount);
+      this.loading.set(false);
+    });
+  }
+
+  goToPage(p: number): void {
+    if (p < 1 || p > this.totalPages()) return;
+    this.fetchPage(p);
+  }
+  pageNumbers(): number[] {
+    const t = this.totalPages(), c = this.page(), r: number[] = [];
+    for (let i = Math.max(1, c - 2); i <= Math.min(t, c + 2); i++) r.push(i);
+    return r;
+  }
+
+  /** Fetches a specific page from the server using the current filter state. */
+  fetchPage(p: number = 1): void {
+    this.page.set(p);
+    this.loading.set(true);
+    this.activityService.loadPagedActivities(
+      p, this.pageSize,
+      this.programFilter() || undefined,
+      this.searchTerm()    || undefined,
+      this.modeFilter()    || undefined,
+      this.statusFilter()  || undefined,
+      this.viewMode(),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.pagedActivities.set(result.items);
+          this.totalCount.set(result.totalCount);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.toast.error(err.message ?? 'Failed to load activities.');
+          this.loading.set(false);
+        }
+      });
+  }
 
   showModal        = signal(false);
   showAttendance   = signal(false);
@@ -62,64 +168,37 @@ export class Activities implements OnInit {
   isEmployee = this.auth.isEmployee();
   currentUserId = this.auth.getCurrentUserId();
 
-  filteredActivities = computed(() => {
-    let list = this.activityService.activities();
-    const term    = this.searchTerm().toLowerCase().trim();
-    const program = this.programFilter();
-    const status  = this.statusFilter().toLowerCase();
-    const mode    = this.modeFilter();
-    const view    = this.viewMode();
-
-    // "Today" boundaries in local time
-    const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-    const startOfTomorrow = new Date(startOfToday); startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
-
-    // Coach sees only their assigned activities
-    if (this.isCoach) list = list.filter(a => a.assignedCoachID === this.currentUserId);
-
-    list = list.filter(a => {
-      const s = normalizeStatus(a.status);
-      const d = a.date ? new Date(a.date) : null;
-      const isCompletedOrCancelled = s === 'completed' || s === 'cancelled';
-      const isToday    = !!d && d >= startOfToday && d < startOfTomorrow && !isCompletedOrCancelled;
-      const isUpcoming = !!d && d >= startOfTomorrow && !isCompletedOrCancelled;
-      // Completed bucket = explicitly completed/cancelled OR past-date that wasn't picked up by today/upcoming
-      const isCompleted = isCompletedOrCancelled || (!!d && d < startOfToday);
-
-      switch (view) {
-        case 'today':     return isToday;
-        case 'upcoming':  return isUpcoming;
-        case 'completed': return isCompleted;
-      }
-    });
-
-    if (term)    list = list.filter(a => a.title.toLowerCase().includes(term) || a.type.toLowerCase().includes(term));
-    if (program) list = list.filter(a => a.programID === program);
-    if (status)  list = list.filter(a => normalizeStatus(a.status) === status);
-    if (mode)    list = list.filter(a => String(a.mode).toLowerCase() === mode.toLowerCase());
-    return list;
-  });
-
   ngOnInit(): void {
-    // Pre-fill program filter from ?programId=...
     const programId = this.route.snapshot.queryParamMap.get('programId');
     if (programId) this.programFilter.set(programId);
-    this.fetchAll();
+
+    // Programs dropdown needs the full programs list — load it once.
+    if (this.programService.programs().length === 0) {
+      this.programService.loadPrograms()
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+
+    // No explicit fetchPage(1) here — the constructor's combineLatest pipeline
+    // emits the initial filter combination (including any programId we just
+    // set above) and fires the initial fetch automatically after debounceTime.
+
+    // Only Admin/HR/ComplianceOfficer can read compliance records (backend RBAC).
+    // Calling this as Coach/Employee returns 403 — gate it here so the call
+    // is never made for those roles.
+    if (this.canReadCompliance && this.complianceSvc.records().length === 0) {
+      this.complianceSvc.loadRecords();
+    }
   }
 
+  /** Mirror of the backend's [Authorize(Roles = "Admin,HR,ComplianceOfficer")]. */
+  get canReadCompliance(): boolean {
+    const role = this.auth.getCurrentRole();
+    return role === 'Admin' || role === 'HR' || role === 'ComplianceOfficer';
+  }
+
+  /** Backwards-compat name for the refresh button — re-fetches the current page. */
   fetchAll(): void {
-    this.loading.set(true);
-    this.activityService.loadActivities()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.loading.set(false);
-          if (this.programService.programs().length === 0) {
-            this.programService.loadPrograms().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-          }
-        },
-        error: (err) => { this.toast.error(err.message ?? 'Failed to load activities.'); this.loading.set(false); }
-      });
+    this.fetchPage(this.page());
   }
 
   // ─── Create / Assign ────────────────────────────────────
@@ -155,7 +234,8 @@ export class Activities implements OnInit {
                 : mode === 'edit'   ? 'Activity updated.'
                                     : 'Coach assigned.';
       this.toast.success(msg);
-      this.fetchAll();
+      // After create/edit, jump to page 1 so the user sees their change immediately.
+      this.fetchPage(mode === 'create' ? 1 : this.page());
     }
   }
 
@@ -189,19 +269,18 @@ export class Activities implements OnInit {
       action === 'cancel'   ? this.activityService.cancel(a.id) :
                               this.activityService.complete(a.id);
 
-    op$.pipe(
-      switchMap(() => this.activityService.loadActivities()),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next:  () => this.toast.success(this.successMessage(action)),
-      error: (err) => {
-        this.toast.error(err.message ?? 'Action failed.');
-        // Whoever lost the race had stale state — refresh so they see reality.
-        this.activityService.loadActivities()
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe();
-      }
-    });
+    op$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next:  () => {
+          this.toast.success(this.successMessage(action));
+          this.fetchPage(this.page());
+        },
+        error: (err) => {
+          this.toast.error(err.message ?? 'Action failed.');
+          // Whoever lost the race had stale state — refresh so they see reality.
+          this.fetchPage(this.page());
+        }
+      });
   }
 
   private successMessage(a: ConfirmAction): string {
@@ -217,32 +296,25 @@ export class Activities implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success('Joined activity.');
-          // For Online, take them straight to the video. For Offline, just refresh.
+          this.participationSvc.joinActivity(a.programID, a.id, a.title);
           if (a.mode === 'Online') {
             this.router.navigate(['/wellness/activities', a.id]);
           } else {
-            this.activityService.loadActivities()
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe();
+            this.fetchPage(this.page());
           }
         },
         error: (err) => {
           this.toast.error(err.message ?? 'Failed to join.');
-          this.activityService.loadActivities()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe();
+          this.fetchPage(this.page());
         }
       });
   }
 
   leaveActivity(a: ActivityDto): void {
     this.activityService.leave(a.id)
-      .pipe(
-        switchMap(() => this.activityService.loadActivities()),
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next:  () => this.toast.success('Left activity.'),
+        next:  () => { this.toast.success('Left activity.'); this.fetchPage(this.page()); },
         error: (err) => this.toast.error(err.message ?? 'Failed to leave.')
       });
   }
@@ -257,7 +329,10 @@ export class Activities implements OnInit {
       this.activityService.join(a.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next:  () => this.router.navigate(['/wellness/activities', a.id]),
+          next: () => {
+            this.participationSvc.joinActivity(a.programID, a.id, a.title);
+            this.router.navigate(['/wellness/activities', a.id]);
+          },
           error: (err) => this.toast.error(err.message ?? 'Failed to join.')
         });
     } else {

@@ -98,6 +98,9 @@ export class Programs implements OnInit {
     if (p < 1 || p > this.totalPages()) return;
     this.fetchPage(p);
   }
+
+  /** Template alias — refresh button calls this. */
+  fetchPrograms(): void { this.fetchPage(this.page()); }
   pageNumbers(): number[] {
     const t = this.totalPages(), c = this.page(), r: number[] = [];
     for (let i = Math.max(1, c - 2); i <= Math.min(t, c + 2); i++) r.push(i);

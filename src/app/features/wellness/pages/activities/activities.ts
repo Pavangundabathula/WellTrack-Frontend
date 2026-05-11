@@ -11,7 +11,6 @@ import { AuthService } from '../../../../core/services/auth';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ActivityFormModal, ActivityModalMode } from '../../components/activity-form-modal/activity-form-modal';
 import { AttendanceModal } from '../../components/attendance-modal/attendance-modal';
-import { ResourceModal } from '../../components/resource-modal/resource-modal';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { ActivityDto } from '../../models/activity.model';
@@ -33,7 +32,7 @@ type ConfirmAction = 'complete' | 'cancel' | 'start';
 @Component({
   selector: 'app-activities',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ResourceModal, ConfirmModal, Skeleton],
+  imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ConfirmModal, Skeleton],
   templateUrl: './activities.html',
   styleUrl: './activities.scss',
 })
@@ -63,9 +62,15 @@ export class Activities implements OnInit {
   modeFilter       = signal('');
   viewMode         = signal<'all' | 'today' | 'upcoming' | 'completed' | 'cancelled'>('today');
 
+  // ── Server-side pagination ─────────────────────────────────────────
+  page             = signal(1);
+  pageSize         = 9;
+  pagedActivities  = signal<ActivityDto[]>([]);
+  totalCount       = signal(0);
+  totalPages       = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
+
   showModal        = signal(false);
   showAttendance   = signal(false);
-  showResources    = signal(false);
   showConfirm      = signal(false);
   modalMode        = signal<ActivityModalMode>('create');
   confirmAction    = signal<ConfirmAction>('complete');
@@ -116,19 +121,94 @@ export class Activities implements OnInit {
     return list;
   });
 
+  constructor() {
+    // Auto-refetch whenever any filter (including tab) changes.
+    // combineLatest emits the initial values on subscribe, so this also
+    // performs the first load — but ngOnInit's query-param sync runs first,
+    // so the URL's ?programId= is already applied by the time we fire.
+    combineLatest([
+      toObservable(this.searchTerm),
+      toObservable(this.programFilter),
+      toObservable(this.statusFilter),
+      toObservable(this.modeFilter),
+      toObservable(this.viewMode),
+    ]).pipe(
+      debounceTime(200),                       // coalesce rapid typing
+      switchMap(() => {
+        this.page.set(1);                      // any filter change → reset to page 1
+        this.loading.set(true);
+        return this.activityService.loadPagedActivities(
+          1, this.pageSize,
+          this.programFilter() || undefined,
+          this.searchTerm()    || undefined,
+          this.modeFilter()    || undefined,
+          this.statusFilter()  || undefined,
+          this.viewMode(),
+        ).pipe(catchError(err => {
+          this.toast.error(err?.message ?? 'Failed to load activities.');
+          this.loading.set(false);
+          return EMPTY;
+        }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.pagedActivities.set(result.items);
+      this.totalCount.set(result.totalCount);
+      this.loading.set(false);
+    });
+  }
+
   ngOnInit(): void {
     // Pre-fill program filter from ?programId=... and switch to "All" so the
     // user can see every activity inside that program at a glance.
+    // The constructor's pipeline picks up these signal changes and fetches.
     const programId = this.route.snapshot.queryParamMap.get('programId');
     if (programId) {
       this.programFilter.set(programId);
       this.viewMode.set('all');
     }
-    this.fetchAll();
+    // No explicit fetchAll() — the combineLatest pipeline above fires the initial load.
   }
 
   fetchAll(): void {
     this.fetchPage(this.page());
+  }
+
+  /** Server-side paginated fetch — populates pagedActivities + totalCount. */
+  fetchPage(p: number = 1): void {
+    this.page.set(p);
+    this.loading.set(true);
+    this.activityService.loadPagedActivities(
+      p, this.pageSize,
+      this.programFilter() || undefined,
+      this.searchTerm()    || undefined,
+      this.modeFilter()    || undefined,
+      this.statusFilter()  || undefined,
+      this.viewMode(),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          this.pagedActivities.set(result.items);
+          this.totalCount.set(result.totalCount);
+          this.loading.set(false);
+        },
+        error: err => {
+          this.toast.error(err.message ?? 'Failed to load activities.');
+          this.loading.set(false);
+        }
+      });
+  }
+
+  goToPage(p: number): void {
+    if (p < 1 || p > this.totalPages()) return;
+    this.fetchPage(p);
+  }
+
+  pageNumbers(): number[] {
+    const t = this.totalPages(), c = this.page(), r: number[] = [];
+    for (let i = Math.max(1, c - 2); i <= Math.min(t, c + 2); i++) r.push(i);
+    return r;
   }
 
   // ─── Create / Assign ────────────────────────────────────
@@ -274,11 +354,6 @@ export class Activities implements OnInit {
   openAttendance(a: ActivityDto): void {
     this.selectedActivity.set(a);
     this.showAttendance.set(true);
-  }
-
-  openResources(a: ActivityDto): void {
-    this.selectedActivity.set(a);
-    this.showResources.set(true);
   }
 
   // ─── Display helpers ────────────────────────────────────

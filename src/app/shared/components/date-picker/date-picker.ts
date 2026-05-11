@@ -122,8 +122,20 @@ export class DatePicker implements ControlValueAccessor {
   toggleOpen(): void {
     if (this.disabled()) return;
     if (!this.isOpen()) {
-      // sync view to current selection (or today)
-      const d = this.selectedDate() ?? new Date();
+      // Sync view to a sensible month:
+      //   1. The selected date if one exists
+      //   2. Otherwise [min] if it's in the future (program starting later)
+      //   3. Otherwise [max] if it's already in the past (program already ended)
+      //   4. Otherwise today
+      let d = this.selectedDate();
+      if (!d) {
+        const today = new Date();
+        const minDate = this.min ? new Date(this.min) : null;
+        const maxDate = this.max ? new Date(this.max) : null;
+        if (minDate && minDate > today) d = minDate;
+        else if (maxDate && maxDate < today) d = maxDate;
+        else d = today;
+      }
       this.viewYear.set(d.getFullYear());
       this.viewMonth.set(d.getMonth());
       this.computePlacement();

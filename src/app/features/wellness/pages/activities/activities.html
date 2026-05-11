@@ -15,9 +15,14 @@
     }
   </div>
 
-  <!-- Today / Upcoming / Completed tabs -->
+  <!-- All / Today / Upcoming / Completed / Cancelled tabs -->
   <ul class="nav nav-pills mb-3">
     <li class="nav-item">
+      <button class="nav-link" [class.active]="viewMode() === 'all'" (click)="viewMode.set('all')">
+        <i class="bi bi-grid me-1"></i>All
+      </button>
+    </li>
+    <li class="nav-item ms-1">
       <button class="nav-link" [class.active]="viewMode() === 'today'" (click)="viewMode.set('today')">
         <i class="bi bi-calendar-day me-1"></i>Today
       </button>
@@ -25,11 +30,6 @@
     <li class="nav-item ms-1">
       <button class="nav-link" [class.active]="viewMode() === 'upcoming'" (click)="viewMode.set('upcoming')">
         <i class="bi bi-calendar-event me-1"></i>Upcoming
-      </button>
-    </li>
-    <li class="nav-item ms-1">
-      <button class="nav-link" [class.active]="viewMode() === 'completed'" (click)="viewMode.set('completed')">
-        <i class="bi bi-check2-circle me-1"></i>Completed
       </button>
     </li>
   </ul>

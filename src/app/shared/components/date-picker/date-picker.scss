@@ -54,10 +54,12 @@ $dp-bg:             #ffffff;
 .dp-chevron  { color: $dp-muted; transition: transform .15s; }
 .dp-chevron.up { transform: rotate(180deg); }
 
-/* ── Popover — fixed so it escapes overflow:hidden containers ── */
+/* ── Popover ─────────────────────────────────────────────── */
 .dp-popover {
-  position: fixed;
-  z-index: 9999;
+  position: absolute;
+  z-index: 1100;
+  top: calc(100% + 6px);
+  left: 0;
   animation: dp-pop .14s ease-out;
 
   // Flip up when there isn't room below.

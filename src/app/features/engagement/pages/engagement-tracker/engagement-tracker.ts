@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth';
 import { EngagementService } from '../../services/engagement';
 import { ProgramService }   from '../../../wellness/services/program';
+import { ActivityService }  from '../../../wellness/services/activity';
 import { UserAdminService } from '../../../identity/services/user-admin';
 import {
   EmployeeEngagementDto,
@@ -15,6 +16,7 @@ import {
   HrEngagementDto,
   RecalculateEngagementDto,
 } from '../../models/engagement.model';
+import { ActivityDto } from '../../../wellness/models/activity.model';
 import { EngagementChart } from '../../components/engagement-chart/engagement-chart';
 
 @Component({
@@ -25,9 +27,10 @@ import { EngagementChart } from '../../components/engagement-chart/engagement-ch
   styleUrl: './engagement-tracker.scss',
 })
 export class EngagementTracker implements OnInit {
-  private svc        = inject(EngagementService);
-  private programSvc = inject(ProgramService);
-  private userSvc    = inject(UserAdminService);
+  private svc         = inject(EngagementService);
+  private programSvc  = inject(ProgramService);
+  private activitySvc = inject(ActivityService);
+  private userSvc     = inject(UserAdminService);
   readonly auth      = inject(AuthService);
 
   // ── Role shortcuts ────────────────────────────────────────────────
@@ -228,6 +231,41 @@ export class EngagementTracker implements OnInit {
   }
 
   factorWeak(pct: number): boolean { return pct < 50; }
+
+  // ── Program drill-down (activity-level) ──────────────────────────
+  expandedProgramId = signal<string | null>(null);
+  private programActivityMap = signal<Record<string, ActivityDto[]>>({});
+  loadingProgramId  = signal<string | null>(null);
+
+  toggleProgram(programId: string): void {
+    if (this.expandedProgramId() === programId) {
+      this.expandedProgramId.set(null);
+      return;
+    }
+    if (this.programActivityMap()[programId]) {
+      this.expandedProgramId.set(programId);
+      return;
+    }
+    this.loadingProgramId.set(programId);
+    this.activitySvc.loadActivities(programId).subscribe({
+      next: activities => {
+        this.programActivityMap.update(m => ({ ...m, [programId]: activities }));
+        this.expandedProgramId.set(programId);
+        this.loadingProgramId.set(null);
+      },
+      error: () => this.loadingProgramId.set(null),
+    });
+  }
+
+  programActivities(programId: string): ActivityDto[] {
+    return this.programActivityMap()[programId] ?? [];
+  }
+
+  attendancePct(activity: ActivityDto): number {
+    return activity.enrolledCount > 0
+      ? Math.round(activity.attendedCount / activity.enrolledCount * 100)
+      : 0;
+  }
 
   // ── Program health helpers ────────────────────────────────────────
   programBarWidth(count: number, total: number): string {

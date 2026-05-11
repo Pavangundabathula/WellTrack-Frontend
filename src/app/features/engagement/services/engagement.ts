@@ -70,6 +70,10 @@ export class EngagementService {
     return this.http.post<ApiResponse<{ updated: number }>>(`${this.base}/recalculate/all`, {});
   }
 
+  getProgramEngagements(programId: string): Observable<ApiResponse<HrEngagementDto[]>> {
+    return this.http.get<ApiResponse<HrEngagementDto[]>>(`${this.base}/program/${programId}`);
+  }
+
   // ── Legacy ────────────────────────────────────────────────────────────
   getProgramSummary(programId: string): Observable<ApiResponse<EngagementSummaryDto>> {
     return this.http.get<ApiResponse<EngagementSummaryDto>>(

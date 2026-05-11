@@ -104,6 +104,8 @@ export class Programs implements OnInit {
     return r;
   }
 
+  fetchPrograms(): void { this.fetchPage(1); }
+
   /** Fetches a specific page from the server using the current filter state. */
   fetchPage(p: number = 1): void {
     this.page.set(p);

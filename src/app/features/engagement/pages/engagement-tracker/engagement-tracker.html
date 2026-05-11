@@ -167,7 +167,7 @@
 
     <!-- ── SECTION 1: KPI strip ───────────────────────────────────── -->
     <div class="row g-3 mb-4">
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         <div class="card border-0 shadow-sm stat-card h-100">
           <div class="card-body">
             <p class="text-muted small mb-1">Employees Tracked</p>
@@ -176,7 +176,7 @@
           </div>
         </div>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6">
         <div class="card border-0 shadow-sm stat-card h-100">
           <div class="card-body">
             <p class="text-muted small mb-1">Org Average Score</p>
@@ -184,24 +184,6 @@
               {{ orgSummary() ? (orgSummary()!.orgAverageScore | number:'1.0-1') : '—' }}
             </h3>
             <small class="text-muted">out of 100</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm stat-card h-100 border-start border-success border-3">
-          <div class="card-body">
-            <p class="text-muted small mb-1">High Engagement</p>
-            <h3 class="fw-bold mb-0 text-success">{{ orgSummary()?.percentHigh ?? '—' }}%</h3>
-            <small class="text-muted">{{ orgSummary()?.highCount ?? 0 }} employees</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm stat-card h-100 border-start border-danger border-3">
-          <div class="card-body">
-            <p class="text-muted small mb-1">At Risk</p>
-            <h3 class="fw-bold mb-0 text-danger">{{ orgSummary()?.percentAtRisk ?? '—' }}%</h3>
-            <small class="text-muted">{{ orgSummary()?.lowCount ?? 0 }} employees</small>
           </div>
         </div>
       </div>
@@ -242,113 +224,138 @@
       </div>
     }
 
-    <!-- ── SECTION 3: Leaderboards (Top + Most Improved side-by-side) -->
+    <!-- ── SECTION 3: Programme Health ──────────────────────────────── -->
     <div class="row g-4 mb-4">
 
-      <!-- Top Performers -->
-      <div class="col-12 col-lg-6">
+      <!-- Programme Health -->
+      <div class="col-12">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-header bg-transparent border-bottom py-3">
             <span class="fw-semibold">
-              <i class="bi bi-trophy-fill text-warning me-1"></i> Top Performers
+              <i class="bi bi-grid-3x2-gap-fill text-info me-1"></i> Programme Health
             </span>
-            <span class="text-muted small ms-2">avg across all programmes</span>
+            <span class="text-muted small ms-2">click a programme to see score breakdown</span>
           </div>
-          <div class="card-body p-0">
-            @if (overallLeaderboard().length === 0) {
-              <p class="text-muted text-center small py-4">No data yet — use Sync Scores to populate.</p>
-            }
-            @for (entry of pagedLeaderboard(); track entry.rank) {
-              <div class="leaderboard-row d-flex align-items-center gap-3 px-3 py-2 border-bottom">
-                <div class="rank-badge"
-                  [class.gold]="entry.rank === 1"
-                  [class.silver]="entry.rank === 2"
-                  [class.bronze]="entry.rank === 3">{{ entry.rank }}</div>
-                <span class="avatar-circle bg-success-subtle text-success">
-                  {{ employeeInitial(entry.employeeId) }}
-                </span>
-                <div class="flex-grow-1">
-                  <div class="fw-medium small">{{ employeeName(entry.employeeId) }}</div>
-                  <div class="text-muted" style="font-size:0.7rem;">
-                    {{ entry.programCount }} programme{{ entry.programCount !== 1 ? 's' : '' }}
-                  </div>
-                </div>
-                <div class="text-end">
-                  <span class="fw-bold" [ngClass]="scoreColorClass(entry.avgScore)">
-                    {{ entry.avgScore | number:'1.0-0' }}
-                  </span>
-                  @if (entry.scoreDelta != null) {
-                    <span class="small ms-1" [ngClass]="deltaClass(entry.scoreDelta)">
-                      <i class="bi" [ngClass]="deltaIcon(entry.scoreDelta)"></i>{{ entry.scoreDelta | number:'1.0-1' }}
-                    </span>
+          @if (programHealth().length === 0) {
+            <div class="card-body text-center text-muted small py-4">No programme data yet.</div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th class="small text-muted fw-semibold">Programme</th>
+                    <th class="small text-muted fw-semibold text-center">Enrolled</th>
+                    <th class="small text-muted fw-semibold text-center">Avg Score</th>
+                    <th class="small text-muted fw-semibold" style="min-width:140px;">H / M / L</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (prog of programHealth(); track prog.programId) {
+                    <!-- Program row — clickable -->
+                    <tr style="cursor:pointer" (click)="toggleProgram(prog.programId)">
+                      <td>
+                        <i class="bi me-1 text-muted small"
+                          [ngClass]="expandedProgramId() === prog.programId ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+                        <span class="fw-medium small">{{ programName(prog.programId) }}</span>
+                      </td>
+                      <td class="text-center small">{{ prog.totalEmployees }}</td>
+                      <td class="text-center">
+                        <span class="fw-semibold" [ngClass]="scoreColorClass(prog.avgScore)">
+                          {{ prog.avgScore | number:'1.0-1' }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="health-bar-stack d-flex rounded overflow-hidden mb-1" style="height:14px;">
+                          <div class="bg-success"
+                            [style.width]="programBarWidth(prog.highCount, prog.totalEmployees)"
+                            [title]="prog.highCount + ' High'"></div>
+                          <div class="bg-warning"
+                            [style.width]="programBarWidth(prog.mediumCount, prog.totalEmployees)"
+                            [title]="prog.mediumCount + ' Medium'"></div>
+                          <div class="bg-danger"
+                            [style.width]="programBarWidth(prog.lowCount, prog.totalEmployees)"
+                            [title]="prog.lowCount + ' Low'"></div>
+                        </div>
+                        <div class="d-flex gap-2" style="font-size:0.65rem;">
+                          <span class="text-success">● {{ prog.highCount }}</span>
+                          <span class="text-warning">● {{ prog.mediumCount }}</span>
+                          <span class="text-danger">● {{ prog.lowCount }}</span>
+                        </div>
+                      </td>
+                    </tr>
+                    <!-- Expandable activity detail row -->
+                    @if (expandedProgramId() === prog.programId) {
+                      <tr>
+                        <td colspan="4" class="p-0">
+                          @if (loadingProgramId() === prog.programId) {
+                            <div class="text-center py-3">
+                              <span class="spinner-border spinner-border-sm text-primary"></span>
+                            </div>
+                          } @else if (programActivities(prog.programId).length === 0) {
+                            <p class="text-muted text-center small py-3 mb-0">No activities for this programme.</p>
+                          } @else {
+                            <div class="table-responsive bg-light border-top border-bottom">
+                              <table class="table table-sm align-middle mb-0" style="font-size:0.78rem;">
+                                <thead>
+                                  <tr class="table-secondary">
+                                    <th class="ps-3">Activity</th>
+                                    <th class="text-center">Date</th>
+                                    <th class="text-center">Mode</th>
+                                    <th class="text-center">Coach</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-center">Enrolled</th>
+                                    <th class="text-center">Attended</th>
+                                    <th class="text-center">Rate</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (act of programActivities(prog.programId); track act.id) {
+                                    <tr>
+                                      <td class="ps-3 fw-medium">{{ act.title }}</td>
+                                      <td class="text-center text-muted">{{ act.date | date:'dd MMM yy' }}</td>
+                                      <td class="text-center">
+                                        <span class="badge bg-secondary-subtle text-secondary" style="font-size:0.65rem;">
+                                          {{ act.mode }}
+                                        </span>
+                                      </td>
+                                      <td class="text-center small">
+                                        {{ act.assignedCoachName ?? '—' }}
+                                      </td>
+                                      <td class="text-center">
+                                        <span class="badge"
+                                          [ngClass]="{
+                                            'bg-success-subtle text-success': act.status === 'Completed' || act.status === 4,
+                                            'bg-primary-subtle text-primary': act.status === 'Active'    || act.status === 1,
+                                            'bg-warning-subtle text-warning': act.status === 'Pending'   || act.status === 3,
+                                            'bg-danger-subtle  text-danger' : act.status === 'Cancelled' || act.status === 5,
+                                            'bg-secondary-subtle text-secondary': act.status === 'Inactive' || act.status === 2
+                                          }" style="font-size:0.65rem;">
+                                          {{ act.status }}
+                                        </span>
+                                      </td>
+                                      <td class="text-center">{{ act.enrolledCount }}</td>
+                                      <td class="text-center">{{ act.attendedCount }}</td>
+                                      <td class="text-center fw-semibold"
+                                          [ngClass]="scoreColorClass(attendancePct(act))">
+                                        {{ attendancePct(act) }}%
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          }
+                        </td>
+                      </tr>
+                    }
                   }
-                </div>
-                <span class="badge" [ngClass]="'bg-' + levelClass(entry.engagementLevel)">
-                  {{ entry.engagementLevel }}
-                </span>
-              </div>
-            }
-            <!-- Leaderboard pagination -->
-            @if (lbPages() > 1) {
-              <div class="d-flex justify-content-center align-items-center gap-1 py-3">
-                <button class="btn btn-sm btn-outline-secondary rounded-3"
-                        [disabled]="lbPage() === 1" (click)="lbGoToPage(lbPage() - 1)">
-                  <i class="bi bi-chevron-left"></i>
-                </button>
-                @for (p of lbPageNumbers(); track p) {
-                  <button class="btn btn-sm rounded-3"
-                          [class]="p === lbPage() ? 'btn-primary' : 'btn-outline-secondary'"
-                          (click)="lbGoToPage(p)">{{ p }}</button>
-                }
-                <button class="btn btn-sm btn-outline-secondary rounded-3"
-                        [disabled]="lbPage() === lbPages()" (click)="lbGoToPage(lbPage() + 1)">
-                  <i class="bi bi-chevron-right"></i>
-                </button>
-              </div>
-            }
-          </div>
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       </div>
 
-      <!-- Most Improved -->
-      <div class="col-12 col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <span class="fw-semibold">
-              <i class="bi bi-graph-up-arrow text-success me-1"></i> Most Improved
-            </span>
-            <span class="text-muted small ms-2">biggest score delta since last sync</span>
-          </div>
-          <div class="card-body p-0">
-            @if (mostImproved().length === 0) {
-              <p class="text-muted text-center small py-4">Run Sync Scores at least twice to see trends.</p>
-            }
-            @for (entry of mostImproved(); track entry.rank) {
-              <div class="leaderboard-row d-flex align-items-center gap-3 px-3 py-2 border-bottom">
-                <div class="rank-badge"
-                  [class.gold]="entry.rank === 1"
-                  [class.silver]="entry.rank === 2"
-                  [class.bronze]="entry.rank === 3">{{ entry.rank }}</div>
-                <span class="avatar-circle bg-primary-subtle text-primary">
-                  {{ employeeInitial(entry.employeeId) }}
-                </span>
-                <div class="flex-grow-1">
-                  <div class="fw-medium small">{{ employeeName(entry.employeeId) }}</div>
-                  <div class="text-muted" style="font-size:0.7rem;">
-                    {{ entry.previousScore | number:'1.0-0' }} → {{ entry.currentScore | number:'1.0-0' }}
-                  </div>
-                </div>
-                <span class="fw-bold text-success fs-6">
-                  <i class="bi bi-arrow-up-short"></i>+{{ entry.delta | number:'1.0-1' }}
-                </span>
-                <span class="badge" [ngClass]="'bg-' + levelClass(entry.engagementLevel)">
-                  {{ entry.engagementLevel }}
-                </span>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- ── SECTION 4: Factor Health ─────────────────────────────────── -->
@@ -387,79 +394,6 @@
           </div>
         }
       </div>
-    </div>
-
-    <!-- ── SECTION 5: Program Health Table ──────────────────────────── -->
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-transparent border-bottom py-3">
-        <span class="fw-semibold">
-          <i class="bi bi-grid-3x2-gap-fill text-info me-1"></i> Programme Health
-        </span>
-        <span class="text-muted small ms-2">High / Medium / Low split per programme</span>
-      </div>
-      @if (programHealth().length === 0) {
-        <div class="card-body text-center text-muted small py-4">No programme data yet.</div>
-      } @else {
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th class="small text-muted fw-semibold">Programme</th>
-                <th class="small text-muted fw-semibold text-center">Enrolled</th>
-                <th class="small text-muted fw-semibold text-center">Avg Score</th>
-                <th class="small text-muted fw-semibold text-center d-none d-md-table-cell">Trend</th>
-                <th class="small text-muted fw-semibold" style="min-width:180px;">
-                  High / Medium / Low
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (prog of programHealth(); track prog.programId) {
-                <tr>
-                  <td>
-                    <div class="fw-medium small">{{ programName(prog.programId) }}</div>
-                    <code class="text-muted" style="font-size:0.65rem;">{{ shortId(prog.programId) }}</code>
-                  </td>
-                  <td class="text-center small">{{ prog.totalEmployees }}</td>
-                  <td class="text-center">
-                    <span class="fw-semibold" [ngClass]="scoreColorClass(prog.avgScore)">
-                      {{ prog.avgScore | number:'1.0-1' }}
-                    </span>
-                  </td>
-                  <td class="text-center d-none d-md-table-cell">
-                    @if (prog.trend != null) {
-                      <span class="small fw-semibold" [ngClass]="deltaClass(prog.trend)">
-                        <i class="bi" [ngClass]="deltaIcon(prog.trend)"></i>
-                        {{ prog.trend | number:'1.0-1' }}
-                      </span>
-                    } @else {
-                      <span class="text-muted small">—</span>
-                    }
-                  </td>
-                  <td>
-                    <div class="health-bar-stack d-flex rounded overflow-hidden" style="height:18px;">
-                      <div class="bg-success"
-                        [style.width]="programBarWidth(prog.highCount, prog.totalEmployees)"
-                        [title]="prog.highCount + ' High'"></div>
-                      <div class="bg-warning"
-                        [style.width]="programBarWidth(prog.mediumCount, prog.totalEmployees)"
-                        [title]="prog.mediumCount + ' Medium'"></div>
-                      <div class="bg-danger"
-                        [style.width]="programBarWidth(prog.lowCount, prog.totalEmployees)"
-                        [title]="prog.lowCount + ' Low'"></div>
-                    </div>
-                    <div class="d-flex gap-2 mt-1" style="font-size:0.65rem;">
-                      <span class="text-success">● {{ prog.highCount }}</span>
-                      <span class="text-warning">● {{ prog.mediumCount }}</span>
-                      <span class="text-danger">● {{ prog.lowCount }}</span>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
     </div>
 
   }

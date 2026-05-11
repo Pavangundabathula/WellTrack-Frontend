@@ -43,7 +43,7 @@
           </select>
         </div>
         <div class="col-md-2">
-          <button class="btn btn-outline-secondary w-100" (click)="fetchPrograms()" [disabled]="loading()">
+          <button class="btn btn-outline-secondary w-100" (click)="fetchPage(page())" [disabled]="loading()">
             @if (loading()) {
               <span class="spinner-border spinner-border-sm"></span>
             } @else {
@@ -209,3 +209,4 @@
   (confirmed)="onConfirmed()"
   (cancelled)="showConfirm.set(false)">
 </app-confirm-modal>
+ 

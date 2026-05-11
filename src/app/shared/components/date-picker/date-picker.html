@@ -14,7 +14,7 @@
 
   <!-- Popover -->
   @if (isOpen()) {
-    <div class="dp-popover" (click)="$event.stopPropagation()">
+    <div class="dp-popover" [class.dp-up]="placement() === 'top'" (click)="$event.stopPropagation()">
       <div class="dp-card">
 
         <!-- Header -->

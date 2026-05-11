@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal, DestroyRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
 
 // Local-time "YYYY-MM-DDTHH:mm" string of "now" for datetime-local [min].
@@ -52,7 +52,32 @@ export class ActivityFormModal implements OnInit {
   coaches        = signal<UserProfile[]>([]);
   nowMin         = nowIsoMinute();
 
-  activityTypes = ['Yoga', 'Running', 'Workshop', 'Meditation', 'HIIT', 'Cycling', 'Swimming', 'Nutrition', 'Other'];
+  // The currently picked program (so we can clamp the activity's date to its window)
+  selectedProgramId = signal<string>('');
+  selectedProgram = computed(() => {
+    const id = this.selectedProgramId();
+    return this.programService.programs().find(p => p.id === id) ?? null;
+  });
+
+  // Date picker min: max of "now" (create only) and program start date.
+  // Date picker max: program end date.
+  dateMin = computed<string | null>(() => {
+    const p = this.selectedProgram();
+    const programStart = p?.startDate?.substring(0, 10) ?? null;
+    const isEdit = this.mode === 'edit';
+    if (isEdit) return programStart;
+    // Create mode: ensure not earlier than now AND not earlier than program start
+    const todayIso = nowIsoMinute().substring(0, 10);
+    if (!programStart) return todayIso;
+    return programStart > todayIso ? programStart : todayIso;
+  });
+
+  dateMax = computed<string | null>(() => {
+    const p = this.selectedProgram();
+    return p?.endDate?.substring(0, 10) ?? null;
+  });
+
+  activityTypes = ['Yoga', 'Running', 'Workshop', 'Meditation', 'HIIT', 'Cycling', 'Swimming', 'Nutrition', 'Challenge', 'Other'];
 
   // Cascading location pickers — backend Location stays a string, joined with " > "
   cities    = ['Chennai'];
@@ -72,6 +97,8 @@ export class ActivityFormModal implements OnInit {
     title:             ['', [Validators.required, Validators.maxLength(200)]],
     description:       ['', [Validators.required, Validators.maxLength(1000)]],
     type:              ['', Validators.required],
+    customType:        [''],
+    days:              [7, [Validators.min(1)]],   // used only for Challenge-type activities
     date:              ['', [Validators.required, notInPastDateTime]],
     duration:          [60, [Validators.required, Validators.min(1)]],
     maxParticipants:   [30, [Validators.required, Validators.min(1)]],
@@ -98,6 +125,11 @@ export class ActivityFormModal implements OnInit {
     }
     this.loadCoaches();
 
+    // Track the picked program so the date picker can clamp to its window.
+    this.createForm.controls.programID.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => this.selectedProgramId.set(id ?? ''));
+
     // In edit mode allow keeping the existing date (it might already be in the past).
     if (this.mode === 'edit') {
       this.createForm.controls.date.removeValidators(notInPastDateTime);
@@ -109,11 +141,25 @@ export class ActivityFormModal implements OnInit {
       const a = this.activity;
       const localIso = a.date ? new Date(a.date).toISOString().slice(0, 16) : '';
       const [city, building, floor, room] = (a.location ?? '').split(' > ');
+
+      // If the saved type isn't one of our preset options, show it under "Other" with custom text.
+      const isPreset = this.activityTypes.includes(a.type);
+      const typeForDropdown = isPreset ? a.type : 'Other';
+      const customTypeText  = isPreset ? '' : a.type;
+
+      // If this turns out to be a challenge, derive days from the stored minutes.
+      const looksLikeChallenge = typeForDropdown === 'Challenge'
+        || (typeForDropdown === 'Other' && customTypeText.toLowerCase().includes('challenge'));
+      const derivedDays = looksLikeChallenge ? Math.max(1, Math.round(a.duration / (24 * 60))) : 7;
+
+      this.selectedProgramId.set(a.programID ?? '');
       this.createForm.patchValue({
         programID:         a.programID,
         title:             a.title,
         description:       a.description,
-        type:              a.type,
+        type:              typeForDropdown,
+        customType:        customTypeText,
+        days:              derivedDays,
         date:              localIso,
         duration:          a.duration,
         maxParticipants:   a.maxParticipants,
@@ -149,6 +195,23 @@ export class ActivityFormModal implements OnInit {
     const m = this.createForm.controls.mode.value;
     if (m === 'Offline') this.createForm.patchValue({ videoUrl: '' });
     if (m === 'Online')  this.createForm.patchValue({ location: '', locCity: '', locBuilding: '', locFloor: '', locRoom: '' });
+  }
+
+  onTypeChange(): void {
+    if (this.createForm.controls.type.value !== 'Other') {
+      this.createForm.patchValue({ customType: '' });
+    }
+  }
+
+  // True when the activity type is "Challenge" (preset) or "Other" with a custom text containing "challenge".
+  isChallenge(): boolean {
+    const t = this.createForm.controls.type.value;
+    if (t === 'Challenge') return true;
+    if (t === 'Other') {
+      const ct = this.createForm.controls.customType.value ?? '';
+      return ct.toLowerCase().includes('challenge');
+    }
+    return false;
   }
 
   // City changes ⇒ wipe building (rooms/floors are static so leave alone)
@@ -192,18 +255,32 @@ export class ActivityFormModal implements OnInit {
     if (m === 'Offline' && !this.createForm.controls.location.value)  { this.error.set('Location is required for an offline activity.'); return; }
     if (m === 'Online'  && !this.createForm.controls.videoUrl.value)  { this.error.set('Video URL is required for an online activity.');  return; }
 
+    // "Other" requires a custom description
+    if (this.createForm.controls.type.value === 'Other' && !this.createForm.controls.customType.value?.trim()) {
+      this.error.set('Please describe what kind of activity this is.');
+      return;
+    }
+
     if (this.createForm.invalid) { this.createForm.markAllAsTouched(); return; }
     this.loading.set(true);
     this.error.set(null);
     const raw = this.createForm.getRawValue();
 
+    // If "Other" selected, send the typed text as the actual type.
+    const finalType = raw.type === 'Other' ? raw.customType!.trim() : raw.type!;
+
+    // For challenges we collect "days" instead of minutes; convert before sending.
+    const finalDuration = this.isChallenge()
+      ? Math.max(1, raw.days ?? 1) * 24 * 60
+      : raw.duration!;
+
     const dto = {
       programID:         raw.programID!,
       title:             raw.title!,
       description:       raw.description!,
-      type:              raw.type!,
+      type:              finalType,
       date:              raw.date!,
-      duration:          raw.duration!,
+      duration:          finalDuration,
       maxParticipants:   raw.maxParticipants!,
       mode:              m,
       location:          m === 'Offline' ? raw.location! : undefined,

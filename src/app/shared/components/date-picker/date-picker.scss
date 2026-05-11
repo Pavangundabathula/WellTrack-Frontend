@@ -61,6 +61,13 @@ $dp-bg:             #ffffff;
   top: calc(100% + 6px);
   left: 0;
   animation: dp-pop .14s ease-out;
+
+  // Flip up when there isn't room below.
+  &.dp-up {
+    top: auto;
+    bottom: calc(100% + 6px);
+    animation: dp-pop-up .14s ease-out;
+  }
 }
 
 .dp-card {
@@ -223,4 +230,8 @@ $dp-bg:             #ffffff;
 @keyframes dp-pop {
   from { opacity: 0; transform: translateY(-6px) scale(.98); }
   to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes dp-pop-up {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
 }

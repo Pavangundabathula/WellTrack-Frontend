@@ -36,6 +36,7 @@ function sameDate(a: Date, b: Date): boolean {
 export class DatePicker implements ControlValueAccessor {
   @Input() mode: 'date' | 'datetime' = 'date';
   @Input() min: string | null = null;
+  @Input() max: string | null = null;
   @Input() placeholder = 'Select a date';
   @Input() invalid = false;
 
@@ -54,6 +55,7 @@ export class DatePicker implements ControlValueAccessor {
   viewMonth     = signal(new Date().getMonth());
   hour          = signal(9);
   minute        = signal(0);
+  placement     = signal<'bottom' | 'top'>('bottom');
 
   // What to show in the fake input
   display = computed(() => {
@@ -70,6 +72,7 @@ export class DatePicker implements ControlValueAccessor {
     const m = this.viewMonth();
     const today = startOfDay(new Date());
     const minDate = this.min ? startOfDay(new Date(this.min)) : null;
+    const maxDate = this.max ? startOfDay(new Date(this.max)) : null;
     const sel = this.selectedDate();
 
     const firstOfMonth = new Date(y, m, 1);
@@ -87,7 +90,7 @@ export class DatePicker implements ControlValueAccessor {
         inMonth: d.getMonth() === m,
         isToday: sameDate(d, today),
         isSelected: !!sel && sameDate(d, sel),
-        disabled: !!minDate && d < minDate,
+        disabled: (!!minDate && d < minDate) || (!!maxDate && d > maxDate),
       });
     }
     return cells;
@@ -123,9 +126,25 @@ export class DatePicker implements ControlValueAccessor {
       const d = this.selectedDate() ?? new Date();
       this.viewYear.set(d.getFullYear());
       this.viewMonth.set(d.getMonth());
+      this.computePlacement();
+      this.isOpen.set(true);
+    } else {
+      // Closing via the trigger — commit any picked date so the form sees it.
+      if (this.selectedDate()) this.confirm();
+      else { this.isOpen.set(false); this.onTouched(); }
     }
-    this.isOpen.update(v => !v);
-    if (!this.isOpen()) this.onTouched();
+  }
+
+  // Pop up vs down based on space available in viewport.
+  private computePlacement(): void {
+    const host = this.elementRef.nativeElement as HTMLElement;
+    const trigger = host.querySelector('.dp-input') as HTMLElement | null;
+    if (!trigger) { this.placement.set('bottom'); return; }
+    const rect = trigger.getBoundingClientRect();
+    const popoverHeight = this.mode === 'datetime' ? 480 : 420;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    this.placement.set(spaceBelow < popoverHeight && spaceAbove > spaceBelow ? 'top' : 'bottom');
   }
 
   prevMonth(): void {
@@ -180,18 +199,28 @@ export class DatePicker implements ControlValueAccessor {
       ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
       : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(this.hour())}:${pad(this.minute())}`;
     this.rawValue.set(out);
-    this.onChange(out);
+    // Mark touched first so validators run with the new value already present,
+    // then push the value through the CVA. Order matters: some Angular versions
+    // flag the field invalid if onChange runs before the FormControl is observed.
     this.onTouched();
+    this.onChange(out);
     this.isOpen.set(false);
   }
 
   // ─── Outside click closes the popover ──────────────────────
+  // If there's a picked date in the popover when it closes via outside-click,
+  // commit it (otherwise the user sees the date in the trigger but the form
+  // stays empty — a confusing "Date is required" state).
   @HostListener('document:click', ['$event'])
   onDocumentClick(ev: MouseEvent): void {
     if (!this.elementRef.nativeElement.contains(ev.target)) {
       if (this.isOpen()) {
-        this.isOpen.set(false);
-        this.onTouched();
+        if (this.selectedDate()) {
+          this.confirm();
+        } else {
+          this.isOpen.set(false);
+          this.onTouched();
+        }
       }
     }
   }

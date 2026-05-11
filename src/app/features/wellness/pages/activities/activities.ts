@@ -47,7 +47,7 @@ export class Activities implements OnInit {
   programFilter    = signal('');
   statusFilter     = signal('');
   modeFilter       = signal('');
-  viewMode         = signal<'today' | 'upcoming' | 'completed'>('today');
+  viewMode         = signal<'all' | 'today' | 'upcoming' | 'completed' | 'cancelled'>('today');
 
   showModal        = signal(false);
   showAttendance   = signal(false);
@@ -77,21 +77,23 @@ export class Activities implements OnInit {
     // Coach sees only their assigned activities
     if (this.isCoach) list = list.filter(a => a.assignedCoachID === this.currentUserId);
 
-    list = list.filter(a => {
-      const s = normalizeStatus(a.status);
-      const d = a.date ? new Date(a.date) : null;
-      const isCompletedOrCancelled = s === 'completed' || s === 'cancelled';
-      const isToday    = !!d && d >= startOfToday && d < startOfTomorrow && !isCompletedOrCancelled;
-      const isUpcoming = !!d && d >= startOfTomorrow && !isCompletedOrCancelled;
-      // Completed bucket = explicitly completed/cancelled OR past-date that wasn't picked up by today/upcoming
-      const isCompleted = isCompletedOrCancelled || (!!d && d < startOfToday);
+    if (view !== 'all') {
+      list = list.filter(a => {
+        const s = normalizeStatus(a.status);
+        const d = a.date ? new Date(a.date) : null;
+        const isCancelled = s === 'cancelled';
+        const isCompleted = !isCancelled && (s === 'completed' || (!!d && d < startOfToday));
+        const isToday     = !isCancelled && !isCompleted && !!d && d >= startOfToday && d < startOfTomorrow;
+        const isUpcoming  = !isCancelled && !isCompleted && !!d && d >= startOfTomorrow;
 
-      switch (view) {
-        case 'today':     return isToday;
-        case 'upcoming':  return isUpcoming;
-        case 'completed': return isCompleted;
-      }
-    });
+        switch (view) {
+          case 'today':     return isToday;
+          case 'upcoming':  return isUpcoming;
+          case 'completed': return isCompleted;
+          case 'cancelled': return isCancelled;
+        }
+      });
+    }
 
     if (term)    list = list.filter(a => a.title.toLowerCase().includes(term) || a.type.toLowerCase().includes(term));
     if (program) list = list.filter(a => a.programID === program);
@@ -101,9 +103,13 @@ export class Activities implements OnInit {
   });
 
   ngOnInit(): void {
-    // Pre-fill program filter from ?programId=...
+    // Pre-fill program filter from ?programId=... and switch to "All" so the
+    // user can see every activity inside that program at a glance.
     const programId = this.route.snapshot.queryParamMap.get('programId');
-    if (programId) this.programFilter.set(programId);
+    if (programId) {
+      this.programFilter.set(programId);
+      this.viewMode.set('all');
+    }
     this.fetchAll();
   }
 

@@ -18,7 +18,7 @@ import { ComplianceService } from '../../../compliance/services/compliance';
   selector: 'app-programs',
   standalone: true,
   imports: [CommonModule, FormsModule, ProgramCard, ProgramFormModal, ConfirmModal],
-  templateUrl: './programs.html',
+  templateUrl:'./programs.html',
   styleUrl: './programs.scss',
 })
 export class Programs implements OnInit {

@@ -54,9 +54,23 @@ $dp-bg:             #ffffff;
 .dp-chevron  { color: $dp-muted; transition: transform .15s; }
 .dp-chevron.up { transform: rotate(180deg); }
 
-/* ── Popover — fixed so it escapes overflow:hidden containers ── */
+/* ── Popover ──────────────────────────────────────────────
+ * position: absolute anchors the popover to the .dp-wrapper
+ * (which is position: relative). Percentages here resolve
+ * against the wrapper, so calc(100% + 6px) means "6px below
+ * the trigger" — the natural dropdown behavior.
+ *
+ * NOTE: do NOT use position: fixed here. With fixed, the
+ * containing block is the viewport, so calc(100%) becomes
+ * 100vh and the popover lands off-screen when flipping up.
+ * If a parent has overflow:hidden, fix that on the parent
+ * instead — usually a modal's overflow:auto is fine because
+ * it scrolls (doesn't clip).
+ */
 .dp-popover {
-  position: fixed;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
   z-index: 9999;
   animation: dp-pop .14s ease-out;
 

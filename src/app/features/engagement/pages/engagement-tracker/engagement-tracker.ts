@@ -8,9 +8,6 @@ import { UserAdminService } from '../../../identity/services/user-admin';
 import {
   EmployeeEngagementDto,
   OrgSummaryDto,
-  OverallLeaderboardEntry,
-  MostImprovedEntry,
-  AtRiskEntry,
   FactorHealthDto,
   ProgramHealthDto,
   HrEngagementDto,
@@ -46,28 +43,9 @@ export class EngagementTracker implements OnInit {
   myEngagement = signal<EmployeeEngagementDto[]>([]);
 
   // ── HR analytics signals ──────────────────────────────────────────
-  orgSummary          = signal<OrgSummaryDto | null>(null);
-  overallLeaderboard  = signal<OverallLeaderboardEntry[]>([]);
-  mostImproved        = signal<MostImprovedEntry[]>([]);
-  atRisk              = signal<AtRiskEntry[]>([]);
-  factorHealth        = signal<FactorHealthDto | null>(null);
-  programHealth       = signal<ProgramHealthDto[]>([]);
-
-  // ── Pagination — leaderboard (HR) ────────────────────────────────
-  lbPage     = signal(1);
-  lbPageSize = 10;
-  lbTotal    = computed(() => this.overallLeaderboard().length);
-  lbPages    = computed(() => Math.max(1, Math.ceil(this.lbTotal() / this.lbPageSize)));
-  pagedLeaderboard = computed(() => {
-    const start = (this.lbPage() - 1) * this.lbPageSize;
-    return this.overallLeaderboard().slice(start, start + this.lbPageSize);
-  });
-  lbGoToPage(p: number): void { if (p >= 1 && p <= this.lbPages()) this.lbPage.set(p); }
-  lbPageNumbers(): number[] {
-    const t = this.lbPages(), c = this.lbPage(), r: number[] = [];
-    for (let i = Math.max(1, c - 2); i <= Math.min(t, c + 2); i++) r.push(i);
-    return r;
-  }
+  orgSummary    = signal<OrgSummaryDto | null>(null);
+  factorHealth  = signal<FactorHealthDto | null>(null);
+  programHealth = signal<ProgramHealthDto[]>([]);
 
   // ── Pagination — employee cards ───────────────────────────────────
   empPage     = signal(1);
@@ -151,23 +129,11 @@ export class EngagementTracker implements OnInit {
     }
 
     // Load all analytics in parallel
-    let pending = 5;
+    let pending = 2;
     const done  = () => { if (--pending === 0) this.loading.set(false); };
 
     this.svc.getOrgSummary().subscribe({
       next: r => { if (r.succeeded) this.orgSummary.set(r.data ?? null); done(); },
-      error: () => done(),
-    });
-    this.svc.getOverallLeaderboard(10).subscribe({
-      next: r => { if (r.succeeded) this.overallLeaderboard.set(r.data ?? []); done(); },
-      error: () => done(),
-    });
-    this.svc.getMostImproved(10).subscribe({
-      next: r => { if (r.succeeded) this.mostImproved.set(r.data ?? []); done(); },
-      error: () => done(),
-    });
-    this.svc.getAtRisk().subscribe({
-      next: r => { if (r.succeeded) this.atRisk.set(r.data ?? []); done(); },
       error: () => done(),
     });
     this.svc.getFactorHealth().subscribe({

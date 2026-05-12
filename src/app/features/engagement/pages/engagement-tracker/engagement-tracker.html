@@ -189,41 +189,6 @@
       </div>
     </div>
 
-    <!-- ── SECTION 2: At-Risk spotlight ──────────────────────────── -->
-    @if (atRisk().length > 0) {
-      <div class="card border-0 shadow-sm mb-4 border-start border-danger border-3">
-        <div class="card-header bg-danger-subtle border-bottom d-flex align-items-center gap-2 py-2">
-          <i class="bi bi-exclamation-triangle-fill text-danger"></i>
-          <span class="fw-semibold text-danger small">
-            {{ atRisk().length }} employee{{ atRisk().length !== 1 ? 's' : '' }} at risk — low engagement, not improving
-          </span>
-        </div>
-        <div class="card-body p-0">
-          @for (emp of atRisk(); track emp.employeeId) {
-            <div class="at-risk-row d-flex align-items-center gap-3 px-3 py-2 border-bottom">
-              <span class="avatar-circle bg-danger-subtle text-danger">
-                {{ employeeInitial(emp.employeeId) }}
-              </span>
-              <div class="flex-grow-1">
-                <div class="fw-medium small">{{ employeeName(emp.employeeId) }}</div>
-                <div class="text-muted" style="font-size: 0.7rem;">{{ programName(emp.programId) }}</div>
-              </div>
-              <div class="text-center">
-                <span class="fw-bold text-danger">{{ emp.totalScore | number:'1.0-0' }}</span>
-                @if (emp.previousScore != null) {
-                  <span class="text-danger small ms-1">
-                    <i class="bi bi-arrow-down-short"></i>was {{ emp.previousScore | number:'1.0-0' }}
-                  </span>
-                }
-              </div>
-              <span class="badge bg-danger">Low</span>
-              <span class="text-muted small">{{ emp.daysSinceCalculated }}d ago</span>
-            </div>
-          }
-        </div>
-      </div>
-    }
-
     <!-- ── SECTION 3: Programme Health ──────────────────────────────── -->
     <div class="row g-4 mb-4">
 

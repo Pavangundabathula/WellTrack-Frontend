@@ -8,7 +8,6 @@ import {
   FeedbackDto,
   CreateFeedbackDto,
   UpdateFeedbackDto,
-  FeedbackStatsDto,
 } from '../models/feedback.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,18 +29,6 @@ export class FeedbackService {
         errors:    res.errors,
       } as ApiResponse<FeedbackDto[]>))
     );
-  }
-
-  /** Server-side paginated feedback for the logged-in employee. */
-  getMyFeedbackPaged(page: number, pageSize: number): Observable<ApiResponse<PagedResult<FeedbackDto>>> {
-    const params = new HttpParams()
-      .set('page', String(page))
-      .set('pageSize', String(pageSize));
-    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(`${this.base}/my`, { params });
-  }
-
-  getById(id: string): Observable<ApiResponse<FeedbackDto>> {
-    return this.http.get<ApiResponse<FeedbackDto>>(`${this.base}/${id}`);
   }
 
   /** Submit feedback — one per employee per program */
@@ -73,21 +60,6 @@ export class FeedbackService {
     );
   }
 
-  /** Server-side paginated all-feedback for HR/Admin. */
-  getAllFeedbackPaged(page: number, pageSize: number): Observable<ApiResponse<PagedResult<FeedbackDto>>> {
-    const params = new HttpParams()
-      .set('page', String(page))
-      .set('pageSize', String(pageSize));
-    return this.http.get<ApiResponse<PagedResult<FeedbackDto>>>(this.base, { params });
-  }
-
-  /** Most recent N feedback entries */
-  getRecent(count: number = 10): Observable<ApiResponse<FeedbackDto[]>> {
-    return this.http.get<ApiResponse<FeedbackDto[]>>(
-      `${this.base}/recent?count=${count}`
-    );
-  }
-
   /** All feedback submitted for a specific program */
   getByProgram(programId: string): Observable<ApiResponse<FeedbackDto[]>> {
     return this.http.get<ApiResponse<FeedbackDto[]>>(
@@ -95,10 +67,4 @@ export class FeedbackService {
     );
   }
 
-  /** Star-distribution stats + average rating for a program */
-  getStatsByProgram(programId: string): Observable<ApiResponse<FeedbackStatsDto>> {
-    return this.http.get<ApiResponse<FeedbackStatsDto>>(
-      `${this.base}/program/${programId}/stats`
-    );
-  }
 }

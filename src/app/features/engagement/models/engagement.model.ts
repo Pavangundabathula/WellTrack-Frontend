@@ -62,15 +62,6 @@ export interface MostImprovedEntry {
   engagementLevel: string;
 }
 
-export interface AtRiskEntry {
-  employeeId:          string;
-  totalScore:          number;
-  previousScore?:      number | null;
-  engagementLevel:     string;
-  programId:           string;
-  daysSinceCalculated: number;
-}
-
 export interface FactorHealthDto {
   attendanceAvg:  number;
   activityAvg:    number;
@@ -102,13 +93,6 @@ export interface EngagementSummaryDto {
   mediumEngagement: number;
   lowEngagement:    number;
   averageScore:     number;
-}
-
-export interface LeaderboardEntry {
-  rank:            number;
-  employeeId:      string;
-  totalScore:      number;
-  engagementLevel: string;
 }
 
 export interface RecalculateEngagementDto {

@@ -27,7 +27,7 @@ export class Sidebar {
   get userRole() { return this.auth.getCurrentRole() || ''; }
 
   // ── Sidebar sections per role ───────────────────────────────
-  sections(): NavSection[] {
+ sections(): NavSection[] {
     switch (this.userRole) {
 
       case 'Admin':
@@ -35,37 +35,47 @@ export class Sidebar {
           {
             title: 'Overview',
             links: [
-              { label: 'Dashboard',  icon: 'bi-speedometer2', route: '/dashboard' }
+              { label: 'Dashboard', icon: 'bi-speedometer2', route: '/dashboard' }
             ]
           },
           {
             title: 'User Management',
             links: [
-              { label: 'All Users',     icon: 'bi-people',       route: '/identity/users' },
-              { label: 'Audit Logs',    icon: 'bi-shield-check', route: '/identity/audit-logs' }
+              { label: 'All Users',  icon: 'bi-people',       route: '/identity/users' },
+              { label: 'Audit Logs', icon: 'bi-shield-check', route: '/identity/audit-logs' }
             ]
           },
           {
-            title: 'Programs',
+            title: 'Wellness Programs',
             links: [
               { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' },
               { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' }
             ]
           },
           {
-            // Admin = oversight. Labels read as governance actions, not navigation.
-            title: 'Compliance Oversight',
+            title: 'Engagement',
             links: [
-              { label: 'Policy Management', icon: 'bi-file-earmark-lock', route: '/compliance/policies' },
-              { label: 'Audit Approvals',   icon: 'bi-patch-check',       route: '/compliance/audits'   },
-              { label: 'Issue Oversight',   icon: 'bi-eye',               route: '/compliance/records'  }
+              { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement/tracker' }
+            ]
+          },
+          {
+            title: 'Compliance',
+            links: [
+              { label: 'Policies',           icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Audits',             icon: 'bi-shield-check',      route: '/compliance/audits' },
+              { label: 'Compliance Records', icon: 'bi-clipboard-check',   route: '/compliance/records' }
             ]
           },
           {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'      },
-              { label: 'Notifications', icon: 'bi-bell',     route: '/notifications'  }
+              { label: 'Report',      icon: 'bi-graph-up',  route: '/reporting' }
+            ]
+          },
+          {
+            title: 'Notifications',
+            links: [
+              { label: 'Notifications', icon: 'bi-bell', route: '/notifications' }
             ]
           }
         ];
@@ -88,23 +98,16 @@ export class Sidebar {
           {
             title: 'Engagement',
             links: [
-              { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement' },
+              { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement/tracker' },
               { label: 'Feedback',           icon: 'bi-chat-dots',   route: '/engagement/feedback' }
-            ]
-          },
-          {
-            // HR = resolver. Labels emphasize the action they take on issues.
-            title: 'Compliance',
-            links: [
-              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
-              { label: 'Resolve Issues',       icon: 'bi-clipboard-check',   route: '/compliance/records'  }
             ]
           },
           {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'     },
-              { label: 'Notifications', icon: 'bi-bell',     route: '/notifications' }
+              { label: 'Overview Report',      icon: 'bi-graph-up',  route: '/reporting' },
+              { label: 'Participation Report', icon: 'bi-pie-chart', route: '/reporting/participation' },
+              { label: 'Notifications',        icon: 'bi-bell',      route: '/notifications' }
             ]
           }
         ];
@@ -120,7 +123,8 @@ export class Sidebar {
           {
             title: 'My Work',
             links: [
-              { label: 'My Activities', icon: 'bi-list-task', route: '/wellness/activities' }
+              { label: 'Activities', icon: 'bi-list-task',     route: '/wellness/activities' },
+              { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' }
             ]
           },
           {
@@ -141,12 +145,11 @@ export class Sidebar {
             ]
           },
           {
-            // CO = operator. Labels read as the work they do day-to-day.
-            title: 'My Compliance Work',
+            title: 'Compliance',
             links: [
-              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
-              { label: 'My Audits',            icon: 'bi-shield-check',      route: '/compliance/audits'   },
-              { label: 'Report Issues',        icon: 'bi-clipboard-plus',    route: '/compliance/records'  }
+              { label: 'Policies',           icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Audits',             icon: 'bi-shield-check',      route: '/compliance/audits' },
+              { label: 'Compliance Records', icon: 'bi-clipboard-check',   route: '/compliance/records' }
             ]
           },
           {
@@ -178,7 +181,7 @@ export class Sidebar {
             title: 'My Progress',
             links: [
               { label: 'My Goals',         icon: 'bi-bullseye', route: '/participation/goals' },
-              { label: 'My Participation', icon: 'bi-activity', route: '/participation/my' }
+              { label: 'My Participation', icon: 'bi-activity', route: '/participation' }
             ]
           },
           {

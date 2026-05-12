@@ -58,19 +58,17 @@
           </div>
         }
 
-        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+        <form [formGroup]="profileForm" novalidate>
 
           <div class="row g-3">
             <!-- Name -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">Full Name</label>
-              <input
-                type="text"
-                class="form-control form-control-lg"
-                [class.is-invalid]="name.invalid && name.touched"
-                formControlName="name"
-                placeholder="Your full name"
-              />
+              <input type="text"
+                     class="form-control form-control-lg"
+                     [class.is-invalid]="name.invalid && name.touched"
+                     formControlName="name"
+                     placeholder="Your full name" />
               @if (name.touched && name.hasError('required')) {
                 <div class="invalid-feedback">Name is required.</div>
               }
@@ -79,48 +77,55 @@
               }
             </div>
 
-            <!-- Phone -->
+            <!-- Phone with +91 prefix -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">Phone</label>
-              <input
-                type="tel"
-                class="form-control form-control-lg"
-                [class.is-invalid]="phone.invalid && phone.touched"
-                formControlName="phone"
-                placeholder="+1234567890"
-              />
+              <div class="input-group">
+                <span class="input-group-text bg-light fw-semibold">+91</span>
+                <input type="tel"
+                       class="form-control form-control-lg"
+                       [class.is-invalid]="phone.invalid && phone.touched"
+                       formControlName="phone"
+                       placeholder="9876543210"
+                       maxlength="10"
+                       inputmode="numeric" />
+              </div>
+              @if (phone.touched && phone.hasError('required')) {
+                <div class="text-danger small mt-1">Phone is required.</div>
+              }
               @if (phone.touched && phone.hasError('pattern')) {
-                <div class="invalid-feedback">Enter a valid phone number.</div>
+                <div class="text-danger small mt-1">
+                  Phone must be exactly 10 digits, numbers only.
+                </div>
               }
             </div>
 
             <!-- Email (read-only) -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">Email</label>
-              <input
-                type="email"
-                class="form-control form-control-lg bg-light"
-                [value]="profile()?.email"
-                readonly
-              />
+              <input type="email"
+                     class="form-control form-control-lg bg-light"
+                     [value]="profile()?.email"
+                     readonly />
               <small class="text-muted">Email cannot be changed.</small>
             </div>
 
             <!-- Role (read-only) -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">Role</label>
-              <input
-                type="text"
-                class="form-control form-control-lg bg-light"
-                [value]="profile()?.role"
-                readonly
-              />
+              <input type="text"
+                     class="form-control form-control-lg bg-light"
+                     [value]="profile()?.role"
+                     readonly />
               <small class="text-muted">Role is assigned by admin.</small>
             </div>
           </div>
 
           <div class="mt-4 d-flex gap-2">
-            <button type="submit" class="btn btn-primary px-4" [disabled]="profileLoading()">
+            <button type="button"
+                    class="btn btn-primary px-4"
+                    (click)="saveProfile()"
+                    [disabled]="profileLoading()">
               @if (profileLoading()) {
                 <span class="spinner-border spinner-border-sm me-2"></span>Saving...
               } @else {
@@ -156,22 +161,24 @@
           </div>
         }
 
-        <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+        <form [formGroup]="passwordForm" novalidate>
 
           <!-- Current password -->
           <div class="mb-3">
             <label class="form-label fw-semibold">Current Password</label>
             <div class="input-group">
-              <input
-                [type]="showCurrent ? 'text' : 'password'"
-                class="form-control form-control-lg border-end-0"
-                [class.is-invalid]="currentPassword.invalid && currentPassword.touched"
-                formControlName="currentPassword"
-                placeholder="Enter current password"
-              />
-              <button type="button" class="btn btn-outline-secondary border-start-0"
-                      (click)="showCurrent = !showCurrent" tabindex="-1">
-                <i class="bi" [class.bi-eye]="!showCurrent" [class.bi-eye-slash]="showCurrent"></i>
+              <input [type]="showCurrent ? 'text' : 'password'"
+                     class="form-control form-control-lg border-end-0"
+                     [class.is-invalid]="currentPassword.invalid && currentPassword.touched"
+                     formControlName="currentPassword"
+                     placeholder="Enter current password" />
+              <button type="button"
+                      class="btn btn-outline-secondary border-start-0"
+                      (click)="showCurrent = !showCurrent"
+                      tabindex="-1">
+                <i class="bi"
+                   [class.bi-eye]="!showCurrent"
+                   [class.bi-eye-slash]="showCurrent"></i>
               </button>
               @if (currentPassword.touched && currentPassword.hasError('required')) {
                 <div class="invalid-feedback">Current password is required.</div>
@@ -183,40 +190,91 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">New Password</label>
             <div class="input-group">
-              <input
-                [type]="showNew ? 'text' : 'password'"
-                class="form-control form-control-lg border-end-0"
-                [class.is-invalid]="newPassword.invalid && newPassword.touched"
-                formControlName="newPassword"
-                placeholder="Minimum 6 characters"
-              />
-              <button type="button" class="btn btn-outline-secondary border-start-0"
-                      (click)="showNew = !showNew" tabindex="-1">
-                <i class="bi" [class.bi-eye]="!showNew" [class.bi-eye-slash]="showNew"></i>
+              <input [type]="showNew ? 'text' : 'password'"
+                     class="form-control form-control-lg border-end-0"
+                     [class.is-invalid]="newPassword.invalid && newPassword.touched"
+                     formControlName="newPassword"
+                     placeholder="Enter New Password" />
+              <button type="button"
+                      class="btn btn-outline-secondary border-start-0"
+                      (click)="showNew = !showNew"
+                      tabindex="-1">
+                <i class="bi"
+                   [class.bi-eye]="!showNew"
+                   [class.bi-eye-slash]="showNew"></i>
               </button>
               @if (newPassword.touched && newPassword.hasError('required')) {
                 <div class="invalid-feedback">New password is required.</div>
               }
-              @if (newPassword.touched && newPassword.hasError('minlength')) {
-                <div class="invalid-feedback">Minimum 6 characters.</div>
-              }
             </div>
+
+            <!-- Live strength meter -->
+            @if (passwordStrength() > 0) {
+              <div class="mt-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <small class="text-muted">Password strength</small>
+                  <small class="fw-semibold text-{{ strengthLabel().color }}">
+                    {{ strengthLabel().label }}
+                  </small>
+                </div>
+                <div class="progress" style="height: 6px;">
+                  <div class="progress-bar bg-{{ strengthLabel().color }}"
+                       [style.width.%]="(passwordStrength() / 5) * 100"></div>
+                </div>
+              </div>
+            }
+
+            <!-- Requirements checklist -->
+            <ul class="password-checklist mt-3 mb-0">
+              <li [class.met]="hasMinLength()">
+                <i class="bi"
+                   [class.bi-check-circle-fill]="hasMinLength()"
+                   [class.bi-circle]="!hasMinLength()"></i>
+                At least 8 characters
+              </li>
+              <li [class.met]="hasLowercase()">
+                <i class="bi"
+                   [class.bi-check-circle-fill]="hasLowercase()"
+                   [class.bi-circle]="!hasLowercase()"></i>
+                One lowercase letter (a–z)
+              </li>
+              <li [class.met]="hasUppercase()">
+                <i class="bi"
+                   [class.bi-check-circle-fill]="hasUppercase()"
+                   [class.bi-circle]="!hasUppercase()"></i>
+                One uppercase letter (A–Z)
+              </li>
+              <li [class.met]="hasNumber()">
+                <i class="bi"
+                   [class.bi-check-circle-fill]="hasNumber()"
+                   [class.bi-circle]="!hasNumber()"></i>
+                One number (0–9)
+              </li>
+              <li [class.met]="hasSpecial()">
+                <i class="bi"
+                   [class.bi-check-circle-fill]="hasSpecial()"
+                   [class.bi-circle]="!hasSpecial()"></i>
+                One special character (!&#64;#$%^&*)
+              </li>
+            </ul>
           </div>
 
           <!-- Confirm password -->
           <div class="mb-4">
             <label class="form-label fw-semibold">Confirm New Password</label>
             <div class="input-group">
-              <input
-                [type]="showConfirm ? 'text' : 'password'"
-                class="form-control form-control-lg border-end-0"
-                [class.is-invalid]="confirmPassword.touched && passwordForm.hasError('mismatch')"
-                formControlName="confirmPassword"
-                placeholder="Re-enter new password"
-              />
-              <button type="button" class="btn btn-outline-secondary border-start-0"
-                      (click)="showConfirm = !showConfirm" tabindex="-1">
-                <i class="bi" [class.bi-eye]="!showConfirm" [class.bi-eye-slash]="showConfirm"></i>
+              <input [type]="showConfirm ? 'text' : 'password'"
+                     class="form-control form-control-lg border-end-0"
+                     [class.is-invalid]="confirmPassword.touched && passwordForm.hasError('mismatch')"
+                     formControlName="confirmPassword"
+                     placeholder="Re-enter new password" />
+              <button type="button"
+                      class="btn btn-outline-secondary border-start-0"
+                      (click)="showConfirm = !showConfirm"
+                      tabindex="-1">
+                <i class="bi"
+                   [class.bi-eye]="!showConfirm"
+                   [class.bi-eye-slash]="showConfirm"></i>
               </button>
               @if (confirmPassword.touched && passwordForm.hasError('mismatch')) {
                 <div class="invalid-feedback d-block">Passwords do not match.</div>
@@ -224,7 +282,10 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary px-4" [disabled]="passwordLoading()">
+          <button type="button"
+                  class="btn btn-primary px-4"
+                  (click)="savePassword()"
+                  [disabled]="passwordLoading()">
             @if (passwordLoading()) {
               <span class="spinner-border spinner-border-sm me-2"></span>Updating...
             } @else {

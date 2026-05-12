@@ -1,9 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { NotificationService } from '../../services/notification';
+
 
 @Component({
   selector: 'app-notification-bell',
-  imports: [],
+  standalone: true,
+  imports: [CommonModule, RouterLink],
   templateUrl: './notification-bell.html',
-  styleUrl: './notification-bell.scss',
+  styleUrl: './notification-bell.scss'
 })
-export class NotificationBell {}
+export class NotificationBell {
+  protected service = inject(NotificationService);
+}

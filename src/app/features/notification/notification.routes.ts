@@ -11,5 +11,5 @@ import { Routes } from '@angular/router';
  *   PATCH /api/v1/notifications/read-all
  */
 export const notificationRoutes: Routes = [
-  // { path: '', loadComponent: () => import('./pages/notification-list/notification-list').then(m => m.NotificationList) },
+  { path: '', loadComponent: () => import('./pages/notifications/notifications').then(m => m.NotificationsComponent) }
 ];

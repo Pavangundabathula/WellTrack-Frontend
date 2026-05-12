@@ -7,12 +7,14 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { JwtPayload } from '../models/jwt-payload.model';
 import { LoginRequest, LoginResponse } from '../../features/identity/models/login.model';
+import { NotificationService } from '../../features/notification/services/notification';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly TOKEN_KEY = 'welltrack_token';
   private readonly http      = inject(HttpClient);
   private readonly router    = inject(Router);
+  private notificationService = inject(NotificationService);
 
   // ─── Auth actions ────────────────────────────────────────────────
   login(credentials: LoginRequest): Observable<ApiResponse<LoginResponse>> {
@@ -25,6 +27,8 @@ export class AuthService {
         tap((res) => {
           if (res.succeeded && res.data?.token) {
             this.setCookie(this.TOKEN_KEY, res.data.token, 8);
+            this.notificationService.startPolling();              // ← add
+            this.notificationService.loadAll().subscribe();       // ← initial load
           }
         })
       );
@@ -43,6 +47,7 @@ export class AuthService {
   }
 
   private finishLogout(): void {
+    this.notificationService.stopPolling();
     this.deleteCookie(this.TOKEN_KEY);
     this.router.navigate(['/login']);
   }

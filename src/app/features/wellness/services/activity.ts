@@ -7,7 +7,6 @@ import { ApiResponse, PagedResult } from '../../../core/models/api-response.mode
 import {
   ActivityDto, CreateActivityDto, AssignCoachDto,
   AttendanceDto, MarkAttendanceDto,
-  ActivityResourceDto, CreateActivityResourceDto,
 } from '../models/activity.model';
 
 @Injectable({ providedIn: 'root' })
@@ -142,19 +141,6 @@ export class ActivityService {
 
   finalizeAttendance(activityId: string, entries: { employeeID: string; isPresent: boolean }[]): Observable<ActivityDto> {
     return this.http.post<ApiResponse<ActivityDto>>(`${this.base}/${activityId}/attendance/finalize`, { entries }).pipe(
-      map(res => this.unwrap(res))
-    );
-  }
-
-  // Resources
-  getResources(activityId: string): Observable<ActivityResourceDto[]> {
-    return this.http.get<ApiResponse<ActivityResourceDto[]>>(`${this.base}/${activityId}/resources`).pipe(
-      map(res => this.unwrap(res))
-    );
-  }
-
-  addResource(activityId: string, dto: CreateActivityResourceDto): Observable<ActivityResourceDto> {
-    return this.http.post<ApiResponse<ActivityResourceDto>>(`${this.base}/${activityId}/resources`, dto).pipe(
       map(res => this.unwrap(res))
     );
   }

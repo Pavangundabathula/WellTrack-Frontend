@@ -71,20 +71,3 @@ export interface MarkAttendanceDto {
   notes?: string;
 }
 
-export interface ActivityResourceDto {
-  id: string;
-  activityID: string;
-  title: string;
-  type: string;
-  url: string;
-  description?: string;
-  uploadedBy: string;
-  createdAt: string;
-}
-
-export interface CreateActivityResourceDto {
-  title: string;
-  type: string;
-  url: string;
-  description?: string;
-}

@@ -8,6 +8,8 @@ import { ParticipationTrendReport, MonthlyTrend } from '../../models/report.mode
   selector: 'app-participation-report',
   standalone: true,
   imports: [CommonModule, RouterLink],
+  standalone: true,
+  imports: [CommonModule, RouterLink],
   templateUrl: './participation-report.html',
   styleUrl: './participation-report.scss',
 })

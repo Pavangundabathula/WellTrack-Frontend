@@ -55,11 +55,7 @@ export class DatePicker implements ControlValueAccessor {
   viewMonth     = signal(new Date().getMonth());
   hour          = signal(9);
   minute        = signal(0);
-
-  // Fixed-position coordinates for the popover (avoids overflow-clip inside modals)
-  popoverTop    = signal(0);
-  popoverLeft   = signal(0);
-  popoverWidth  = signal(320);
+  placement     = signal<'bottom' | 'top'>('bottom');
 
   // What to show in the fake input
   display = computed(() => {
@@ -125,24 +121,41 @@ export class DatePicker implements ControlValueAccessor {
   toggleOpen(): void {
     if (this.disabled()) return;
     if (!this.isOpen()) {
-      // sync view to current selection (or today)
-      const d = this.selectedDate() ?? new Date();
+      // Sync view to a sensible month:
+      //   1. The selected date if one exists
+      //   2. Otherwise [min] if it's in the future (program starting later)
+      //   3. Otherwise [max] if it's already in the past (program already ended)
+      //   4. Otherwise today
+      let d = this.selectedDate();
+      if (!d) {
+        const today = new Date();
+        const minDate = this.min ? new Date(this.min) : null;
+        const maxDate = this.max ? new Date(this.max) : null;
+        if (minDate && minDate > today) d = minDate;
+        else if (maxDate && maxDate < today) d = maxDate;
+        else d = today;
+      }
       this.viewYear.set(d.getFullYear());
       this.viewMonth.set(d.getMonth());
-      // Calculate fixed position from the trigger button's screen rect
-      const trigger = this.elementRef.nativeElement.querySelector('.dp-input') as HTMLElement;
-      if (trigger) {
-        const rect   = trigger.getBoundingClientRect();
-        const popH   = 420; // approx popover height
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const top    = spaceBelow >= popH ? rect.bottom + 6 : rect.top - popH - 6;
-        this.popoverTop.set(Math.max(8, top));
-        this.popoverLeft.set(Math.min(rect.left, window.innerWidth - 332));
-        this.popoverWidth.set(Math.max(320, rect.width));
-      }
+      this.computePlacement();
+      this.isOpen.set(true);
+    } else {
+      // Closing via the trigger — commit any picked date so the form sees it.
+      if (this.selectedDate()) this.confirm();
+      else { this.isOpen.set(false); this.onTouched(); }
     }
-    this.isOpen.update(v => !v);
-    if (!this.isOpen()) this.onTouched();
+  }
+
+  // Pop up vs down based on space available in viewport.
+  private computePlacement(): void {
+    const host = this.elementRef.nativeElement as HTMLElement;
+    const trigger = host.querySelector('.dp-input') as HTMLElement | null;
+    if (!trigger) { this.placement.set('bottom'); return; }
+    const rect = trigger.getBoundingClientRect();
+    const popoverHeight = this.mode === 'datetime' ? 480 : 420;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    this.placement.set(spaceBelow < popoverHeight && spaceAbove > spaceBelow ? 'top' : 'bottom');
   }
 
   prevMonth(): void {
@@ -198,18 +211,28 @@ export class DatePicker implements ControlValueAccessor {
       ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
       : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(this.hour())}:${pad(this.minute())}`;
     this.rawValue.set(out);
-    this.onChange(out);
+    // Mark touched first so validators run with the new value already present,
+    // then push the value through the CVA. Order matters: some Angular versions
+    // flag the field invalid if onChange runs before the FormControl is observed.
     this.onTouched();
+    this.onChange(out);
     this.isOpen.set(false);
   }
 
   // ─── Outside click closes the popover ──────────────────────
+  // If there's a picked date in the popover when it closes via outside-click,
+  // commit it (otherwise the user sees the date in the trigger but the form
+  // stays empty — a confusing "Date is required" state).
   @HostListener('document:click', ['$event'])
   onDocumentClick(ev: MouseEvent): void {
     if (!this.elementRef.nativeElement.contains(ev.target)) {
       if (this.isOpen()) {
-        this.isOpen.set(false);
-        this.onTouched();
+        if (this.selectedDate()) {
+          this.confirm();
+        } else {
+          this.isOpen.set(false);
+          this.onTouched();
+        }
       }
     }
   }

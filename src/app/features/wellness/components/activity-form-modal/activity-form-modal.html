@@ -65,12 +65,21 @@
               <label class="form-label fw-semibold">Type</label>
               <select class="form-select"
                       [class.is-invalid]="createForm.controls.type.invalid && createForm.controls.type.touched"
-                      formControlName="type">
+                      formControlName="type"
+                      (change)="onTypeChange()">
                 <option value="">Select type...</option>
                 @for (t of activityTypes; track t) {
                   <option [value]="t">{{ t }}</option>
                 }
               </select>
+              @if (createForm.controls.type.value === 'Other') {
+                <input type="text"
+                       class="form-control mt-2"
+                       formControlName="customType"
+                       placeholder="Describe the activity type (e.g. Stress Management)"
+                       maxlength="60" />
+                <div class="form-text">Tell us what this activity is — this becomes the displayed type.</div>
+              }
             </div>
 
             <div class="row g-3 mb-2">
@@ -81,34 +90,42 @@
                 <app-date-picker
                   mode="datetime"
                   placeholder="Select date & time"
-                  [min]="mode === 'edit' ? null : dateMin()"
+                  [min]="dateMin()"
                   [max]="dateMax()"
                   [invalid]="createForm.controls.date.invalid && createForm.controls.date.touched"
                   formControlName="date">
                 </app-date-picker>
-                @if (createForm.controls.date.touched) {
-                  @if (createForm.controls.date.hasError('required')) {
-                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Date is required.</div>
-                  } @else if (createForm.controls.date.hasError('pastDate')) {
-                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Date &amp; time cannot be in the past.</div>
-                  } @else if (createForm.controls.date.hasError('beforeProgramStart')) {
-                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Activity must be on or after the program start date.</div>
-                  } @else if (createForm.controls.date.hasError('afterProgramEnd')) {
-                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>Activity must be on or before the program end date.</div>
-                  }
+                @if (createForm.controls.date.touched && createForm.controls.date.hasError('required')) {
+                  <div class="text-danger small mt-1">Date is required.</div>
+                } @else if (createForm.controls.date.touched && createForm.controls.date.hasError('pastDate')) {
+                  <div class="text-danger small mt-1">Date &amp; time cannot be in the past.</div>
                 }
-                @if (createForm.controls.programID.value && dateMax()) {
-                  <div class="form-text text-muted mt-1">
-                    <i class="bi bi-calendar-range me-1"></i>
-                    Allowed window: <strong>{{ dateMin() | slice:0:10 }}</strong> → <strong>{{ dateMax()! | slice:0:10 }}</strong>
+                @if (selectedProgram(); as p) {
+                  <div class="form-text mt-1">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Activity must fall within
+                    <strong>{{ p.startDate | date:'MMM d, y' }}</strong>
+                    &ndash;
+                    <strong>{{ p.endDate | date:'MMM d, y' }}</strong>.
                   </div>
                 }
               </div>
               <div class="col-md-5">
-                <label class="form-label fw-semibold">
-                  <i class="bi bi-clock text-warning me-1"></i>Duration (min)
-                </label>
-                <input type="number" class="form-control" formControlName="duration" min="1" />
+                @if (isChallenge()) {
+                  <label class="form-label fw-semibold">
+                    <i class="bi bi-calendar-range text-warning me-1"></i>Number of Days
+                  </label>
+                  <div class="input-group">
+                    <input type="number" class="form-control" formControlName="days" min="1" />
+                    <span class="input-group-text">days</span>
+                  </div>
+                  <div class="form-text">Total length of the challenge in days.</div>
+                } @else {
+                  <label class="form-label fw-semibold">
+                    <i class="bi bi-clock text-warning me-1"></i>Duration (min)
+                  </label>
+                  <input type="number" class="form-control" formControlName="duration" min="1" />
+                }
               </div>
             </div>
             <div class="mb-2"></div>
@@ -191,8 +208,17 @@
             @if (createForm.controls.mode.value === 'Online') {
               <div class="mb-3">
                 <label class="form-label fw-semibold">YouTube URL</label>
-                <input type="url" class="form-control" formControlName="videoUrl"
+                <input type="url"
+                       class="form-control"
+                       [class.is-invalid]="createForm.controls.videoUrl.invalid && createForm.controls.videoUrl.touched"
+                       formControlName="videoUrl"
                        placeholder="https://www.youtube.com/watch?v=..." />
+                @if (createForm.controls.videoUrl.touched && createForm.controls.videoUrl.hasError('youtubeUrl')) {
+                  <div class="text-danger small mt-1">
+                    <i class="bi bi-exclamation-circle me-1"></i>
+                    Please paste a valid link.
+                  </div>
+                }
               </div>
             }
 

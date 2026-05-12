@@ -16,6 +16,24 @@ import {
   LeaderboardEntry,
   RecalculateEngagementDto,
 } from '../models/engagement.model';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { ApiResponse } from '../../../core/models/api-response.model';
+import {
+  EmployeeEngagementDto,
+  HrEngagementDto,
+  OrgSummaryDto,
+  OverallLeaderboardEntry,
+  MostImprovedEntry,
+  AtRiskEntry,
+  FactorHealthDto,
+  ProgramHealthDto,
+  EngagementSummaryDto,
+  LeaderboardEntry,
+  RecalculateEngagementDto,
+} from '../models/engagement.model';
 
 @Injectable({ providedIn: 'root' })
 export class EngagementService {

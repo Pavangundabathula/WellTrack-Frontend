@@ -14,10 +14,7 @@
 
   <!-- Popover — position:fixed so it escapes overflow:hidden modals/cards -->
   @if (isOpen()) {
-    <div class="dp-popover"
-         [style.top.px]="popoverTop()"
-         [style.left.px]="popoverLeft()"
-         (click)="$event.stopPropagation()">
+    <div class="dp-popover" [class.dp-up]="placement() === 'top'" (click)="$event.stopPropagation()">
       <div class="dp-card">
 
         <!-- Header -->

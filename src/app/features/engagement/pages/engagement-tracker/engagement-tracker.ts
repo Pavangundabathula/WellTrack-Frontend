@@ -23,6 +23,8 @@ import { EngagementChart } from '../../components/engagement-chart/engagement-ch
   selector: 'app-engagement-tracker',
   standalone: true,
   imports: [CommonModule, EngagementChart],
+  standalone: true,
+  imports: [CommonModule, EngagementChart],
   templateUrl: './engagement-tracker.html',
   styleUrl: './engagement-tracker.scss',
 })

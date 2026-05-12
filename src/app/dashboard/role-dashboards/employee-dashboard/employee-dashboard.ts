@@ -11,6 +11,7 @@ import { ParticipationService }     from '../../../features/participation/servic
   standalone:  true,
   imports:     [CommonModule, RouterLink, DatePipe],
   templateUrl: './employee-dashboard.html',
+  styleUrl:    './employee-dashboard.scss',
 })
 export class EmployeeDashboard implements OnInit {
   readonly auth                 = inject(AuthService);

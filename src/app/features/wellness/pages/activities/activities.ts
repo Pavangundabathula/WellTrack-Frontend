@@ -32,11 +32,7 @@ type ConfirmAction = 'complete' | 'cancel' | 'start';
 @Component({
   selector: 'app-activities',
   standalone: true,
-<<<<<<< HEAD
-  imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ResourceModal, ConfirmModal, Skeleton],
-=======
   imports: [CommonModule, FormsModule, ActivityFormModal, AttendanceModal, ConfirmModal, Skeleton],
->>>>>>> 15387d2ae898256bd6fd64ad0d42cb46a2b0e50a
   templateUrl: './activities.html',
   styleUrl: './activities.scss',
 })
@@ -66,13 +62,6 @@ export class Activities implements OnInit {
   modeFilter       = signal('');
   viewMode         = signal<'all' | 'today' | 'upcoming' | 'completed' | 'cancelled'>('today');
 
-  // ── Server-side pagination ─────────────────────────────────────────
-  page             = signal(1);
-  pageSize         = 9;
-  pagedActivities  = signal<ActivityDto[]>([]);
-  totalCount       = signal(0);
-  totalPages       = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
   // ── Pagination (server-side) ──────────────────────────────────────
   // pagedActivities holds the current page items returned by the server.
   // totalCount holds the server-reported total across all pages.
@@ -81,89 +70,6 @@ export class Activities implements OnInit {
   pagedActivities  = signal<ActivityDto[]>([]);
   totalCount       = signal(0);
   totalPages       = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
-  constructor() {
-    // Filter-driven reloads pipeline (handles BOTH initial load and subsequent
-    // user filter changes — single source of truth):
-    //   • combineLatest emits the initial signal values synchronously on
-    //     subscribe; ngOnInit's `programFilter.set(programId)` from route
-    //     params re-emits a microtask later. debounceTime coalesces both
-    //     into ONE HTTP request.
-    //   • debounceTime — coalesces rapid keystrokes in the search box so we
-    //     don't hammer the API on every letter (also handles the init batch).
-    //   • switchMap — when a new filter combo arrives, the previous in-flight
-    //     HTTP request is unsubscribed (cancels the XHR) so out-of-order
-    //     responses can't clobber the UI.
-    combineLatest([
-      toObservable(this.searchTerm),
-      toObservable(this.programFilter),
-      toObservable(this.statusFilter),
-      toObservable(this.modeFilter),
-      toObservable(this.viewMode),
-    ]).pipe(
-      debounceTime(250),
-      switchMap(([search, program, status, mode, view]) => {
-        this.page.set(1);
-        this.loading.set(true);
-        return this.activityService.loadPagedActivities(
-          1, this.pageSize,
-          program || undefined,
-          search  || undefined,
-          mode    || undefined,
-          status  || undefined,
-          view,
-        ).pipe(
-          // Local catchError keeps the outer stream alive on transient failures
-          catchError(err => {
-            this.toast.error(err?.message ?? 'Failed to load activities.');
-            this.loading.set(false);
-            return EMPTY;
-          })
-        );
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(result => {
-      this.pagedActivities.set(result.items);
-      this.totalCount.set(result.totalCount);
-      this.loading.set(false);
-    });
-  }
-
-  goToPage(p: number): void {
-    if (p < 1 || p > this.totalPages()) return;
-    this.fetchPage(p);
-  }
-  pageNumbers(): number[] {
-    const t = this.totalPages(), c = this.page(), r: number[] = [];
-    for (let i = Math.max(1, c - 2); i <= Math.min(t, c + 2); i++) r.push(i);
-    return r;
-  }
-
-  /** Fetches a specific page from the server using the current filter state. */
-  fetchPage(p: number = 1): void {
-    this.page.set(p);
-    this.loading.set(true);
-    this.activityService.loadPagedActivities(
-      p, this.pageSize,
-      this.programFilter() || undefined,
-      this.searchTerm()    || undefined,
-      this.modeFilter()    || undefined,
-      this.statusFilter()  || undefined,
-      this.viewMode(),
-    )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: result => {
-          this.pagedActivities.set(result.items);
-          this.totalCount.set(result.totalCount);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.toast.error(err.message ?? 'Failed to load activities.');
-          this.loading.set(false);
-        }
-      });
-  }
 
   showModal        = signal(false);
   showAttendance   = signal(false);
@@ -177,28 +83,6 @@ export class Activities implements OnInit {
   isEmployee = this.auth.isEmployee();
   currentUserId = this.auth.getCurrentUserId();
 
-<<<<<<< HEAD
-  ngOnInit(): void {
-    const programId = this.route.snapshot.queryParamMap.get('programId');
-    if (programId) this.programFilter.set(programId);
-
-    // Programs dropdown needs the full programs list — load it once.
-    if (this.programService.programs().length === 0) {
-      this.programService.loadPrograms()
-        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-    }
-
-    // No explicit fetchPage(1) here — the constructor's combineLatest pipeline
-    // emits the initial filter combination (including any programId we just
-    // set above) and fires the initial fetch automatically after debounceTime.
-
-    // Only Admin/HR/ComplianceOfficer can read compliance records (backend RBAC).
-    // Calling this as Coach/Employee returns 403 — gate it here so the call
-    // is never made for those roles.
-    if (this.canReadCompliance && this.complianceSvc.records().length === 0) {
-      this.complianceSvc.loadRecords();
-    }
-=======
   filteredActivities = computed(() => {
     let list = this.activityService.activities();
     const term    = this.searchTerm().toLowerCase().trim();
@@ -286,7 +170,6 @@ export class Activities implements OnInit {
       this.viewMode.set('all');
     }
     // No explicit fetchAll() — the combineLatest pipeline above fires the initial load.
->>>>>>> 15387d2ae898256bd6fd64ad0d42cb46a2b0e50a
   }
 
   /** Mirror of the backend's [Authorize(Roles = "Admin,HR,ComplianceOfficer")]. */
@@ -298,8 +181,6 @@ export class Activities implements OnInit {
   /** Backwards-compat name for the refresh button — re-fetches the current page. */
   fetchAll(): void {
     this.fetchPage(this.page());
-<<<<<<< HEAD
-=======
   }
 
   /** Server-side paginated fetch — populates pagedActivities + totalCount. */
@@ -326,7 +207,6 @@ export class Activities implements OnInit {
           this.loading.set(false);
         }
       });
->>>>>>> 15387d2ae898256bd6fd64ad0d42cb46a2b0e50a
   }
 
   goToPage(p: number): void {

@@ -72,12 +72,6 @@ export class Sidebar {
             links: [
               { label: 'Report',      icon: 'bi-graph-up',  route: '/reporting' }
             ]
-          },
-          {
-            title: 'Notifications',
-            links: [
-              { label: 'Notifications', icon: 'bi-bell', route: '/notifications' }
-            ]
           }
         ];
 
@@ -101,6 +95,13 @@ export class Sidebar {
             links: [
               { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement/tracker' },
               { label: 'Feedback',           icon: 'bi-chat-dots',   route: '/engagement/feedback' }
+            ]
+          },
+          {
+            title: 'Compliance',
+            links: [
+              { label: 'Policies',           icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Compliance Records', icon: 'bi-clipboard-check',   route: '/compliance/records' }
             ]
           },
           {
@@ -129,8 +130,7 @@ export class Sidebar {
           {
             title: 'Engagement',
             links: [
-              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' },
-              { label: 'Notifications', icon: 'bi-bell',      route: '/notifications' }
+              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' }
             ]
           }
         ];
@@ -154,8 +154,7 @@ export class Sidebar {
           {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting' },
-              { label: 'Notifications', icon: 'bi-bell',     route: '/notifications' }
+              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting' }
             ]
           }
         ];
@@ -186,8 +185,7 @@ export class Sidebar {
           {
             title: 'Engagement',
             links: [
-              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' },
-              { label: 'Notifications', icon: 'bi-bell',      route: '/notifications' }
+              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' }
             ]
           }
         ];

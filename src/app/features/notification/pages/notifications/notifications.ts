@@ -16,7 +16,7 @@ export class NotificationsComponent implements OnInit {
 
   loading = signal(false);
   activeFilter = signal<string>('all');
-  filters = ['all', 'unread', 'Participation', 'Goal', 'Compliance', 'Security', 'Activity'];
+  filters = ['all', 'unread', 'read'];
 
   filtered = computed(() => {
     const groups = this.service.grouped();
@@ -25,11 +25,11 @@ export class NotificationsComponent implements OnInit {
 
     return groups.map(g => ({
       label: g.label,
-      items: g.items.filter(n =>
-        filter === 'unread'
-          ? n.status === 'Active'
-          : n.category.toLowerCase() === filter.toLowerCase()
-      )
+      items: g.items.filter(n => {
+        if (filter === 'unread') return n.status === 'Active';
+        if (filter === 'read')   return n.status !== 'Active';
+        return n.category.toLowerCase() === filter.toLowerCase();
+      })
     })).filter(g => g.items.length > 0);
   });
 

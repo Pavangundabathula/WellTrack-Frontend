@@ -1,119 +1,112 @@
-<div>
-  <!-- Welcome -->
-  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+<div class="d-flex flex-column gap-4">
+
+  <!-- Hero -->
+  <div class="wt-hero d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
-      <h4 class="fw-bold mb-1">Welcome back, {{ userName }} 👋</h4>
-      <p class="text-muted small mb-0">
-        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-semibold">{{ userRole }}</span>
-        &nbsp;Here's your wellness overview for today.
-      </p>
+      <h1 class="wt-hero-title">Welcome back, {{ userName }}</h1>
+      <p class="wt-hero-subtitle mb-2">Here's your wellness overview for today.</p>
+      <span class="wt-hero-pill">{{ userRole }}</span>
     </div>
-    <span class="text-muted small">{{ today | date:'EEEE, MMMM d, y' }}</span>
+    <div class="text-end">
+      <div class="wt-hero-date">{{ today | date:'EEEE' }}</div>
+      <div class="fw-semibold">{{ today | date:'MMMM d, y' }}</div>
+    </div>
   </div>
 
-  <!-- Stat cards -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <a routerLink="/participation/goals"
-         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
-        <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 bg-success-subtle d-flex align-items-center justify-content-center"
-               style="width:44px;height:44px;">
-            <i class="bi bi-bullseye text-success fs-5"></i>
+  <!-- Stats -->
+  <section>
+    <div class="wt-section-label">Your Progress</div>
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <a routerLink="/participation/goals" class="wt-stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="wt-stat-icon bg-success-subtle text-success">
+              <i class="bi bi-bullseye"></i>
+            </div>
+            <div class="flex-grow-1">
+              <p class="wt-stat-label">Active Goals</p>
+              @if (goalService.loading()) {
+                <div class="spinner-border spinner-border-sm text-success"></div>
+              } @else {
+                <p class="wt-stat-value">{{ goalService.activeGoals().length }}</p>
+              }
+            </div>
           </div>
-          <div>
-            <p class="mb-0 text-muted small">Active Goals</p>
-            @if (goalService.loading()) {
-              <div class="spinner-border spinner-border-sm text-success mt-1"></div>
-            } @else {
-              <h5 class="mb-0 fw-bold text-dark">{{ goalService.activeGoals().length }}</h5>
-            }
-          </div>
-        </div>
-        <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">
-          {{ goalService.totalCount() }} total · {{ goalService.completedGoals().length }} completed
-        </p>
-      </a>
-    </div>
+          <p class="wt-stat-sub mb-0">
+            {{ goalService.totalCount() }} total · {{ goalService.completedGoals().length }} completed
+          </p>
+        </a>
+      </div>
 
-    <div class="col-6 col-md-3">
-      <a routerLink="/participation"
-         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
-        <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 bg-primary-subtle d-flex align-items-center justify-content-center"
-               style="width:44px;height:44px;">
-            <i class="bi bi-activity text-primary fs-5"></i>
+      <div class="col-6 col-md-3">
+        <a routerLink="/participation" class="wt-stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="wt-stat-icon bg-primary-subtle text-primary">
+              <i class="bi bi-activity"></i>
+            </div>
+            <div class="flex-grow-1">
+              <p class="wt-stat-label">Activities Joined</p>
+              @if (participationService.loading()) {
+                <div class="spinner-border spinner-border-sm text-primary"></div>
+              } @else {
+                <p class="wt-stat-value">{{ participationService.totalCount() }}</p>
+              }
+            </div>
           </div>
-          <div>
-            <p class="mb-0 text-muted small">Activities Joined</p>
-            @if (participationService.loading()) {
-              <div class="spinner-border spinner-border-sm text-primary mt-1"></div>
-            } @else {
-              <h5 class="mb-0 fw-bold text-dark">{{ participationService.totalCount() }}</h5>
-            }
-          </div>
-        </div>
-        <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">
-          {{ participationService.completedCount() }} completed · {{ participationService.activeCount() }} active
-        </p>
-      </a>
-    </div>
+          <p class="wt-stat-sub mb-0">
+            {{ participationService.completedCount() }} completed · {{ participationService.activeCount() }} active
+          </p>
+        </a>
+      </div>
 
-    <div class="col-6 col-md-3">
-      <a routerLink="/participation"
-         class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
-        <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 bg-warning-subtle d-flex align-items-center justify-content-center"
-               style="width:44px;height:44px;">
-            <i class="bi bi-bar-chart-line text-warning fs-5"></i>
+      <div class="col-6 col-md-3">
+        <a routerLink="/participation" class="wt-stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="wt-stat-icon bg-warning-subtle text-warning">
+              <i class="bi bi-bar-chart-line"></i>
+            </div>
+            <div class="flex-grow-1">
+              <p class="wt-stat-label">Activities Done</p>
+              @if (participationService.loading()) {
+                <div class="spinner-border spinner-border-sm text-warning"></div>
+              } @else {
+                <p class="wt-stat-value">{{ participationService.completedCount() }}</p>
+              }
+            </div>
           </div>
-          <div>
-            <p class="mb-0 text-muted small">Activities Done</p>
-            @if (participationService.loading()) {
-              <div class="spinner-border spinner-border-sm text-warning mt-1"></div>
-            } @else {
-              <h5 class="mb-0 fw-bold text-dark">{{ participationService.completedCount() }}</h5>
-            }
-          </div>
-        </div>
-        <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">
-          {{ participationService.totalCount() }} total joined
-        </p>
-      </a>
-    </div>
+          <p class="wt-stat-sub mb-0">{{ participationService.totalCount() }} total joined</p>
+        </a>
+      </div>
 
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="rounded-3 bg-info-subtle d-flex align-items-center justify-content-center"
-               style="width:44px;height:44px;">
-            <i class="bi bi-bell text-info fs-5"></i>
+      <div class="col-6 col-md-3">
+        <a routerLink="/notifications" class="wt-stat-card">
+          <div class="d-flex align-items-center gap-3">
+            <div class="wt-stat-icon bg-info-subtle text-info">
+              <i class="bi bi-bell"></i>
+            </div>
+            <div class="flex-grow-1">
+              <p class="wt-stat-label">Notifications</p>
+              <p class="wt-stat-value">0</p>
+            </div>
           </div>
-          <div>
-            <p class="mb-0 text-muted small">Notifications</p>
-            <h5 class="mb-0 fw-bold text-dark">0</h5>
-          </div>
-        </div>
-        <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">Coming soon</p>
+          <p class="wt-stat-sub mb-0">Check your latest updates</p>
+        </a>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- Quick actions -->
-  <div class="mb-4">
-    <h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size:0.7rem;letter-spacing:0.08em;">
-      Quick Actions
-    </h6>
+  <section>
+    <div class="wt-section-label">Quick Actions</div>
     <div class="row g-3">
       @for (action of quickActions; track action.route) {
         <div class="col-6 col-md-4 col-lg-2">
-          <a [routerLink]="action.route"
-             class="card border-0 shadow-sm rounded-4 p-3 text-center text-decoration-none d-block wt-card-hover h-100">
-            <i class="bi {{ action.icon }} {{ action.color }} fs-4 mb-2 d-block"></i>
-            <p class="mb-0 small fw-medium text-dark">{{ action.label }}</p>
+          <a [routerLink]="action.route" class="wt-quick-card">
+            <i class="bi {{ action.icon }} {{ action.color }} wt-quick-icon"></i>
+            <p class="wt-quick-title">{{ action.label }}</p>
           </a>
         </div>
       }
     </div>
-  </div>
+  </section>
 </div>

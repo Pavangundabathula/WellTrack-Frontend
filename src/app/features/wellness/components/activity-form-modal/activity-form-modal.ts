@@ -1,18 +1,17 @@
 import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
 
-// "YYYY-MM-DDTHH:mm" in local time
-function toLocalIsoMinute(d: Date): string {
+// Local-time "YYYY-MM-DDTHH:mm" string of "now" for datetime-local [min].
+function nowIsoMinute(): string {
+  const d = new Date();
   d.setSeconds(0, 0);
-  const y  = d.getFullYear();
-  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${y}-${mo}-${dd}T${hh}:${mm}`;
+  return `${y}-${m}-${dd}T${hh}:${mm}`;
 }
-
-function nowIsoMinute(): string { return toLocalIsoMinute(new Date()); }
 
 function notInPastDateTime(control: AbstractControl): ValidationErrors | null {
   const v = control.value;
@@ -157,11 +156,6 @@ export class ActivityFormModal implements OnInit {
       this.createForm.controls.date.removeValidators(notInPastDateTime);
       this.createForm.controls.date.updateValueAndValidity({ emitEvent: false });
     }
-
-    // Watch program selection → update date bounds + validator
-    this.createForm.controls.programID.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(programId => this.onProgramSelected(programId ?? ''));
 
     // Pre-fill the form when editing an existing activity.
     if (this.mode === 'edit' && this.activity) {

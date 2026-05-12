@@ -12,14 +12,15 @@
       <div class="nav-section">
         <div class="section-title">{{ section.title }}</div>
 
-        @for (link of section.links; track link.route) {
-          <a class="nav-link"
-             [routerLink]="link.route"
-             routerLinkActive="active">
-            <i class="bi" [ngClass]="link.icon"></i>
-            <span>{{ link.label }}</span>
-          </a>
-        }
+       @for (link of section.links; track link.route) {
+        <a class="nav-link"
+          [routerLink]="link.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi" [ngClass]="link.icon"></i>
+          <span>{{ link.label }}</span>
+        </a>
+      }
       </div>
     }
   </nav>

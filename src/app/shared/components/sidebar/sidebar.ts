@@ -55,7 +55,8 @@ export class Sidebar {
           {
             title: 'Engagement',
             links: [
-              { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement/tracker' }
+              { label: 'Engagement Tracker', icon: 'bi-heart-pulse', route: '/engagement/tracker' },
+              { label: 'Feedback',           icon: 'bi-chat-dots',   route: '/engagement/feedback' }
             ]
           },
           {
@@ -106,8 +107,6 @@ export class Sidebar {
             title: 'Insights',
             links: [
               { label: 'Overview Report',      icon: 'bi-graph-up',  route: '/reporting' },
-              { label: 'Participation Report', icon: 'bi-pie-chart', route: '/reporting/participation' },
-              { label: 'Notifications',        icon: 'bi-bell',      route: '/notifications' }
             ]
           }
         ];

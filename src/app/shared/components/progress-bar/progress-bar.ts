@@ -34,6 +34,7 @@ export class ProgressBar {
     if (this.color !== 'primary') return this.color;
     if (this.clampedValue >= 80) return 'success';
     if (this.clampedValue >= 40) return 'warning';
-    return 'danger';
+    if (this.clampedValue >  0)  return 'info';
+    return 'secondary';
   }
 }

@@ -1,4 +1,8 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink }        from '@angular/router';
+import { CommonModule }      from '@angular/common';
+import { AuthService }       from '../../../core/services/auth';
+import { ThemeService }      from '../../../core/services/theme.service';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
 import { NotificationBell } from '../../../features/notification/components/notification-bell/notification-bell';
@@ -11,6 +15,8 @@ import { NotificationBell } from '../../../features/notification/components/noti
   styleUrl: './navbar.scss'
 })
 export class Navbar {
+  readonly auth  = inject(AuthService);
+  readonly theme = inject(ThemeService);
   private auth = inject(AuthService);
 
   get userName() { return this.auth.getCurrentName() || 'User'; }

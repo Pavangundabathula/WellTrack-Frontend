@@ -1,0 +1,103 @@
+<div>
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Coach Dashboard 🏃</h4>
+      <p class="text-muted small mb-0">
+        <span class="badge bg-info-subtle text-info rounded-pill px-3 py-1 fw-semibold">Coach</span>
+        &nbsp;Manage your sessions and track participants.
+      </p>
+    </div>
+    <span class="text-muted small">{{ today | date:'EEEE, MMMM d, y' }}</span>
+  </div>
+
+  <!-- Stat tiles -->
+  <div class="row g-3 mb-4">
+    @for (s of stats(); track s.label) {
+      <div class="col-6 col-md-3">
+        <a [routerLink]="s.route"
+           class="card border-0 shadow-sm rounded-4 h-100 p-3 text-decoration-none d-block wt-card-hover">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center"
+                 style="width:44px;height:44px;"
+                 [ngClass]="'bg-' + s.tone + '-subtle'">
+              <i class="bi {{ s.icon }} fs-5" [ngClass]="'text-' + s.tone"></i>
+            </div>
+            <div>
+              <p class="mb-0 text-muted small">{{ s.label }}</p>
+              <h5 class="mb-0 fw-bold text-dark">{{ s.value }}</h5>
+            </div>
+          </div>
+          <p class="mb-0 text-muted mt-2" style="font-size:0.7rem;">{{ s.sub }}</p>
+        </a>
+      </div>
+    }
+  </div>
+
+  <!-- Today's schedule -->
+  <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-calendar-day text-primary me-2"></i>Today's Schedule
+        </h6>
+        <a routerLink="/wellness/activities" class="btn btn-sm btn-link text-primary text-decoration-none p-0">
+          View all →
+        </a>
+      </div>
+
+      @if (todaysSchedule().length === 0) {
+        <div class="alert alert-light border rounded-4 d-flex align-items-center gap-3 mb-0">
+          <i class="bi bi-cup-hot text-muted fs-5"></i>
+          <div>
+            <p class="mb-0 fw-medium small">Nothing scheduled for today</p>
+            <p class="mb-0 text-muted" style="font-size:0.72rem;">Enjoy your break, coach.</p>
+          </div>
+        </div>
+      } @else {
+        <div class="d-flex flex-column gap-2">
+          @for (a of todaysSchedule(); track a.id) {
+            <div class="d-flex align-items-center gap-3 p-3 border rounded-3">
+              <div class="rounded-3 bg-primary-subtle text-primary d-flex flex-column align-items-center justify-content-center"
+                   style="width:60px;height:60px;flex-shrink:0;">
+                <span class="fw-bold small">{{ formatTime(a.date) }}</span>
+              </div>
+              <div class="flex-grow-1">
+                <p class="mb-0 fw-semibold small">{{ a.title }}</p>
+                <p class="mb-0 text-muted" style="font-size:0.72rem;">
+                  {{ a.programName }} · {{ a.mode }} · {{ a.duration }} min
+                </p>
+              </div>
+              <div class="text-end">
+                <span class="badge bg-success-subtle text-success rounded-pill px-3">
+                  {{ a.enrolledCount || 0 }} / {{ a.maxParticipants }}
+                </span>
+                <p class="mb-0 text-muted mt-1" style="font-size:0.7rem;">enrolled</p>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="row g-3">
+    <div class="col-md-6">
+      <a routerLink="/wellness/activities"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-list-task text-primary fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">My Activities</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">Manage your assigned sessions</p>
+      </a>
+    </div>
+    <div class="col-md-6">
+      <a routerLink="/engagement/feedback"
+         class="card border-0 shadow-sm rounded-4 p-4 text-center text-decoration-none d-block wt-card-hover h-100">
+        <i class="bi bi-chat-dots text-warning fs-2 mb-2 d-block"></i>
+        <p class="mb-0 fw-semibold">Feedback</p>
+        <p class="mb-0 text-muted" style="font-size:0.72rem;">See what participants are saying</p>
+      </a>
+    </div>
+  </div>
+</div>

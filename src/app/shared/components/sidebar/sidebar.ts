@@ -49,16 +49,23 @@ export class Sidebar {
             title: 'Programs',
             links: [
               { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' },
-              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' },
-              { label: 'Sessions',   icon: 'bi-calendar-week',  route: '/wellness/sessions' }
+              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' }
+            ]
+          },
+          {
+            // Admin = oversight. Labels read as governance actions, not navigation.
+            title: 'Compliance Oversight',
+            links: [
+              { label: 'Policy Management', icon: 'bi-file-earmark-lock', route: '/compliance/policies' },
+              { label: 'Audit Approvals',   icon: 'bi-patch-check',       route: '/compliance/audits'   },
+              { label: 'Issue Oversight',   icon: 'bi-eye',               route: '/compliance/records'  }
             ]
           },
           {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up',     route: '/reporting' },
-              { label: 'Compliance',    icon: 'bi-clipboard-check', route: '/compliance' },
-              { label: 'Notifications', icon: 'bi-bell',         route: '/notifications' }
+              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'      },
+              { label: 'Notifications', icon: 'bi-bell',     route: '/notifications'  }
             ]
           }
         ];
@@ -75,8 +82,7 @@ export class Sidebar {
             title: 'Wellness Programs',
             links: [
               { label: 'Programs',   icon: 'bi-calendar-event', route: '/wellness/programs' },
-              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' },
-              { label: 'Sessions',   icon: 'bi-calendar-week',  route: '/wellness/sessions' }
+              { label: 'Activities', icon: 'bi-list-task',      route: '/wellness/activities' }
             ]
           },
           {
@@ -87,9 +93,17 @@ export class Sidebar {
             ]
           },
           {
+            // HR = resolver. Labels emphasize the action they take on issues.
+            title: 'Compliance',
+            links: [
+              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'Resolve Issues',       icon: 'bi-clipboard-check',   route: '/compliance/records'  }
+            ]
+          },
+          {
             title: 'Insights',
             links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting' },
+              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting'     },
               { label: 'Notifications', icon: 'bi-bell',     route: '/notifications' }
             ]
           }
@@ -106,16 +120,14 @@ export class Sidebar {
           {
             title: 'My Work',
             links: [
-              { label: 'My Sessions', icon: 'bi-calendar-week', route: '/wellness/sessions' },
-              { label: 'Activities',  icon: 'bi-list-task',     route: '/wellness/activities' }
+              { label: 'My Activities', icon: 'bi-list-task', route: '/wellness/activities' }
             ]
           },
           {
             title: 'Engagement',
             links: [
-              { label: 'Recommendations', icon: 'bi-lightbulb', route: '/participation/recommendations' },
-              { label: 'Feedback',        icon: 'bi-chat-dots', route: '/engagement/feedback' },
-              { label: 'Notifications',   icon: 'bi-bell',      route: '/notifications' }
+              { label: 'Feedback',      icon: 'bi-chat-dots', route: '/engagement/feedback' },
+              { label: 'Notifications', icon: 'bi-bell',      route: '/notifications' }
             ]
           }
         ];
@@ -129,11 +141,12 @@ export class Sidebar {
             ]
           },
           {
-            title: 'Compliance',
+            // CO = operator. Labels read as the work they do day-to-day.
+            title: 'My Compliance Work',
             links: [
-              { label: 'Policies',  icon: 'bi-file-earmark-text', route: '/compliance/policies' },
-              { label: 'Audits',    icon: 'bi-shield-check',      route: '/compliance/audits' },
-              { label: 'Records',   icon: 'bi-clipboard-check',   route: '/compliance/records' }
+              { label: 'Policies (Reference)', icon: 'bi-file-earmark-text', route: '/compliance/policies' },
+              { label: 'My Audits',            icon: 'bi-shield-check',      route: '/compliance/audits'   },
+              { label: 'Report Issues',        icon: 'bi-clipboard-plus',    route: '/compliance/records'  }
             ]
           },
           {
@@ -164,9 +177,8 @@ export class Sidebar {
           {
             title: 'My Progress',
             links: [
-              { label: 'My Goals',         icon: 'bi-bullseye',  route: '/participation/goals' },
-              { label: 'My Participation', icon: 'bi-activity',  route: '/participation/my' },
-              { label: 'Recommendations',  icon: 'bi-lightbulb', route: '/participation/recommendations' }
+              { label: 'My Goals',         icon: 'bi-bullseye', route: '/participation/goals' },
+              { label: 'My Participation', icon: 'bi-activity', route: '/participation/my' }
             ]
           },
           {

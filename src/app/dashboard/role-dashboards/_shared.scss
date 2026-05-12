@@ -1,0 +1,23 @@
+/* Shared rules for the 5 role dashboards.
+   Kept tiny on purpose — everything else uses Bootstrap utilities. */
+
+/* 4px left border tinted by severity — used in resolved feeds + alert lists. */
+.wt-severity-row {
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #9ca3af;
+
+  &[data-sev="Low"]      { border-left-color: #16a34a; }
+  &[data-sev="Medium"]   { border-left-color: #f59e0b; }
+  &[data-sev="High"]     { border-left-color: #ef4444; }
+  &[data-sev="Critical"] { border-left-color: #7f1d1d; }
+}
+
+/* Subtle lift on stat cards — single rule reused across every role */
+.wt-card-hover {
+  transition: transform .15s ease, box-shadow .15s ease;
+  cursor: pointer;
+}
+.wt-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+}

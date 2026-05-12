@@ -1,8 +1,2 @@
-import { Directive } from '@angular/core';
-
-@Directive({
-  selector: '[appRoleAccess]',
-})
-export class RoleAccess {
-  constructor() {}
-}
+// Re-export from canonical file — use role-access.directive.ts directly in imports
+export { HasRoleDirective } from './role-access.directive';

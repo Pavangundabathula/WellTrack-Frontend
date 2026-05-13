@@ -19,10 +19,14 @@ export class NotificationService {
   private lastSeenCount = 0;
 
   // ─── Derived ─────────────────────────────────────────────
+  /** Unread notifications — newest first. */
   unread = computed(() =>
-    this.notifications().filter(n => n.status === 'Active')
+    [...this.notifications()]
+      .filter(n => n.status === 'Active')
+      .sort((a, b) => this.parseUtc(b.createdAt).getTime() - this.parseUtc(a.createdAt).getTime())
   );
 
+  /** Notifications grouped by Today / Yesterday / This Week / Older — newest first within each group. */
   grouped = computed(() => {
     const groups: { label: string; items: Notification[] }[] = [
       { label: 'Today',     items: [] },
@@ -36,8 +40,13 @@ export class NotificationService {
     const yesterday = new Date(today.getTime() - 86_400_000);
     const weekAgo   = new Date(today.getTime() - 7 * 86_400_000);
 
-    for (const n of this.notifications()) {
-      const created = new Date(n.createdAt);
+    // ✅ Newest first — sort by createdAt DESC before bucketing
+    const sorted = [...this.notifications()].sort(
+      (a, b) => this.parseUtc(b.createdAt).getTime() - this.parseUtc(a.createdAt).getTime()
+    );
+
+    for (const n of sorted) {
+      const created = this.parseUtc(n.createdAt);
       if      (created >= today)     groups[0].items.push(n);
       else if (created >= yesterday) groups[1].items.push(n);
       else if (created >= weekAgo)   groups[2].items.push(n);
@@ -155,13 +164,32 @@ export class NotificationService {
   }
 
   // ─── UI helpers ──────────────────────────────────────────
+
+  /** Force UTC parsing — backend sends UTC but often without 'Z'. */
+  private parseUtc(date: string): Date {
+    const iso = /[Zz]|[+-]\d{2}:?\d{2}$/.test(date) ? date : date + 'Z';
+    return new Date(iso);
+  }
+
   timeAgo(date: string): string {
-    const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-    if (seconds < 60)     return 'just now';
-    if (seconds < 3600)   return `${Math.floor(seconds / 60)} min ago`;
-    if (seconds < 86400)  return `${Math.floor(seconds / 3600)} hr ago`;
-    if (seconds < 604800) return `${Math.floor(seconds / 86400)} day ago`;
-    return new Date(date).toLocaleDateString();
+    const ms  = Date.now() - this.parseUtc(date).getTime();
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    if (sec < 60)     return 'just now';
+    if (sec < 3600)   return `${Math.floor(sec / 60)} min ago`;
+    if (sec < 86400)  return `${Math.floor(sec / 3600)} hr ago`;
+    if (sec < 604800) return `${Math.floor(sec / 86400)} day ago`;
+    return this.parseUtc(date).toLocaleString('en-IN', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  /** Full date+time for tooltip / detail view (e.g. "13 May 2026, 03:25 PM"). */
+  fullDateTime(date: string): string {
+    return this.parseUtc(date).toLocaleString('en-IN', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    });
   }
 
   categoryIcon(category: string): string {

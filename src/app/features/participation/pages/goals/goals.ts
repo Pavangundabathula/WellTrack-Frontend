@@ -27,7 +27,7 @@ export class Goals implements OnInit {
   // Source of truth comes from the service's goalsPage / goalsTotalCount
   // signals, which the service fills via loadPagedGoals().
   page     = signal(1);
-  pageSize = 9;
+  pageSize = 4;
 
   pagedGoals = computed(() => this.goalService.goalsPage());
   totalCount = computed(() => this.goalService.goalsTotalCount());

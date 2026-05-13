@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { ParticipationService } from '../../services/participation';
 import { Participation } from '../../models/participation.model';
+import { ProgramService } from '../../../wellness/services/program';
 import { CommonModule } from '@angular/common';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 
@@ -11,7 +12,13 @@ import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
   styleUrl: './my-participation.scss',
 })
 export class MyParticipation implements OnInit {
-  protected participation = inject(ParticipationService)
+  protected participation = inject(ParticipationService);
+  protected programService = inject(ProgramService);
+
+  programName(record: any): string {
+    const id = record.programID ?? record.programId;
+    return this.programService.programs().find(p => p.id === id)?.title ?? '';
+  }
 
   filterStatus = signal<string>('All');
   statusTabs   = ['All', 'Active', 'Completed'];
@@ -20,7 +27,7 @@ export class MyParticipation implements OnInit {
   // Source of truth: ParticipationService.participationsPage() and
   // participationsTotalCount(), filled by loadPagedMine().
   page     = signal(1);
-  pageSize = 9;
+  pageSize = 6;
 
   pagedParticipations = computed(() => this.participation.participationsPage());
   totalCount          = computed(() => this.participation.participationsTotalCount());
@@ -44,9 +51,8 @@ export class MyParticipation implements OnInit {
   }
 
   ngOnInit(): void {
-    // Full list keeps the dashboard counts (active/completed/total) accurate;
-    // paged endpoint drives the grid display.
     this.participation.loadMine();
     this.participation.loadPagedMine(1, this.pageSize, this.filterStatus());
+    this.programService.loadPrograms().subscribe();
   }
 }

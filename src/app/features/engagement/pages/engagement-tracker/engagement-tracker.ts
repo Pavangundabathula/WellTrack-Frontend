@@ -4,22 +4,18 @@ import { AuthService } from '../../../../core/services/auth';
 import { EngagementService } from '../../services/engagement';
 import { ProgramService }   from '../../../wellness/services/program';
 import { ActivityService }  from '../../../wellness/services/activity';
-import { UserAdminService } from '../../../identity/services/user-admin';
 import {
   EmployeeEngagementDto,
   OrgSummaryDto,
   FactorHealthDto,
   ProgramHealthDto,
-  HrEngagementDto,
-  RecalculateEngagementDto,
 } from '../../models/engagement.model';
 import { ActivityDto } from '../../../wellness/models/activity.model';
-import { EngagementChart } from '../../components/engagement-chart/engagement-chart';
 
 @Component({
   selector: 'app-engagement-tracker',
   standalone: true,
-  imports: [CommonModule, EngagementChart],
+  imports: [CommonModule],
   templateUrl: './engagement-tracker.html',
   styleUrl: './engagement-tracker.scss',
 })
@@ -28,8 +24,7 @@ export class EngagementTracker implements OnInit {
   private svc         = inject(EngagementService);
   private programSvc  = inject(ProgramService);
   private activitySvc = inject(ActivityService);
-  private userSvc     = inject(UserAdminService);
-  readonly auth      = inject(AuthService);
+  readonly auth       = inject(AuthService);
 
   // ── Role shortcuts ────────────────────────────────────────────────
   get isHR():       boolean { return this.auth.isHROrAdmin(); }
@@ -50,8 +45,7 @@ export class EngagementTracker implements OnInit {
   // ── Pagination — employee cards ───────────────────────────────────
   empPage     = signal(1);
   empPageSize = 9;
-  empTotal    = computed(() => this.myEngagement().length);
-  empPages    = computed(() => Math.max(1, Math.ceil(this.empTotal() / this.empPageSize)));
+  empPages    = computed(() => Math.max(1, Math.ceil(this.myEngagement().length / this.empPageSize)));
   pagedEngagement = computed(() => {
     const start = (this.empPage() - 1) * this.empPageSize;
     return this.myEngagement().slice(start, start + this.empPageSize);
@@ -63,23 +57,22 @@ export class EngagementTracker implements OnInit {
     return r;
   }
 
+  // ── Tips panel ───────────────────────────────────────────────────
+  showTips = signal(false);
+  toggleTips(): void { this.showTips.update(v => !v); }
+  allTips = computed(() => {
+    const seen = new Set<string>();
+    return this.myEngagement().flatMap(r => r.improvementTips).filter(t => !seen.has(t) && seen.add(t));
+  });
+
   // ── Sync Scores state ─────────────────────────────────────────────
   syncing     = signal(false);
   syncMessage = signal('');
 
-  // ── Per-row recalculate state ─────────────────────────────────────
-  private recalculating = signal<Set<string>>(new Set());
-
-  // ── Name lookup maps ──────────────────────────────────────────────
+  // ── Name lookup map ───────────────────────────────────────────────
   private programMap: Record<string, string> = {};
-  private userMap:    Record<string, string> = {};
 
-  programName(id: string):  string { return this.programMap[id]  ?? `Program · ${this.shortId(id)}`; }
-  employeeName(id: string): string { return this.userMap[id]     ?? `Employee · ${this.shortId(id)}`; }
-  employeeInitial(id: string): string {
-    const n = this.employeeName(id);
-    return n.charAt(0).toUpperCase();
-  }
+  programName(id: string): string { return this.programMap[id] ?? `Program · ${this.shortId(id)}`; }
 
   // ── Lifecycle ─────────────────────────────────────────────────────
   ngOnInit(): void {
@@ -108,7 +101,7 @@ export class EngagementTracker implements OnInit {
   private loadHrDashboard(): void {
     this.loading.set(true);
 
-    // Load name caches in parallel — non-blocking
+    // Load program name cache — non-blocking
     if (this.programSvc.programs().length === 0) {
       this.programSvc.loadPrograms().subscribe({
         next: () => {
@@ -117,15 +110,6 @@ export class EngagementTracker implements OnInit {
       });
     } else {
       for (const p of this.programSvc.programs()) this.programMap[p.id] = p.title;
-    }
-    if (this.userSvc.users().length === 0) {
-      this.userSvc.loadEmployees().subscribe({
-        next: () => {
-          for (const u of this.userSvc.users()) this.userMap[u.id] = u.name;
-        }
-      });
-    } else {
-      for (const u of this.userSvc.users()) this.userMap[u.id] = u.name;
     }
 
     // Load all analytics in parallel
@@ -167,21 +151,6 @@ export class EngagementTracker implements OnInit {
         setTimeout(() => this.syncMessage.set(''), 4000);
       },
     });
-  }
-
-  // ── Per-row recalculate ───────────────────────────────────────────
-  recalculate(row: HrEngagementDto): void {
-    const key = `${row.employeeID}::${row.programID}`;
-    this.recalculating.update(s => new Set([...s, key]));
-    const dto: RecalculateEngagementDto = { employeeId: row.employeeID, programId: row.programID };
-    this.svc.recalculate(dto).subscribe({
-      next:  () => { this.recalculating.update(s => { const n = new Set(s); n.delete(key); return n; }); this.loadHrDashboard(); },
-      error: () => { this.recalculating.update(s => { const n = new Set(s); n.delete(key); return n; }); },
-    });
-  }
-
-  isRecalculating(row: HrEngagementDto): boolean {
-    return this.recalculating().has(`${row.employeeID}::${row.programID}`);
   }
 
   // ── Factor health helpers ─────────────────────────────────────────
@@ -240,38 +209,10 @@ export class EngagementTracker implements OnInit {
   }
 
   // ── Shared helpers ────────────────────────────────────────────────
-  levelClass(level: string): string {
-    switch (level) {
-      case 'High':   return 'success';
-      case 'Medium': return 'warning';
-      default:       return 'danger';
-    }
-  }
-
-  levelIcon(level: string): string {
-    switch (level) {
-      case 'High':   return 'bi-arrow-up-circle-fill';
-      case 'Medium': return 'bi-dash-circle-fill';
-      default:       return 'bi-arrow-down-circle-fill';
-    }
-  }
-
   scoreColorClass(score: number): string {
     if (score >= 75) return 'text-success';
     if (score >= 40) return 'text-warning';
-    return 'text-danger';
-  }
-
-  deltaClass(delta: number | null | undefined): string {
-    if (delta == null) return 'text-muted';
-    if (delta > 0)  return 'text-success';
-    if (delta < 0)  return 'text-danger';
-    return 'text-muted';
-  }
-
-  deltaIcon(delta: number | null | undefined): string {
-    if (delta == null || delta === 0) return 'bi-dash';
-    return delta > 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short';
+    return 'text-primary';
   }
 
   shortId(id: string): string { return id.substring(0, 8).toUpperCase(); }

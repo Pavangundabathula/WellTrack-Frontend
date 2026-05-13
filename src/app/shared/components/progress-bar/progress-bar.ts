@@ -21,6 +21,9 @@ export class ProgressBar {
   /** Show percentage text inside the bar */
   @Input() showText = true;
 
+  /** Bar height in px */
+  @Input() height = 10;
+
   get clampedValue(): number {
     return Math.min(100, Math.max(0, this.value));
   }

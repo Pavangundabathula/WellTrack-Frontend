@@ -81,6 +81,14 @@
 
               <hr class="my-2">
 
+              <!-- Program -->
+              @if (programName(record)) {
+                <div class="d-flex align-items-center gap-2 text-muted small mb-1">
+                  <i class="bi bi-folder2"></i>
+                  <span>{{ programName(record) }}</span>
+                </div>
+              }
+
               <!-- Date -->
               <div class="d-flex align-items-center gap-2 text-muted small mb-2">
                 <i class="bi bi-calendar3"></i>
@@ -95,7 +103,6 @@
                 </div>
               }
 
-              <!-- Completed lock -->
               @if (record.status === 'Completed') {
                 <div class="text-center mt-3">
                   <span class="text-muted" style="font-size: 0.72rem;">

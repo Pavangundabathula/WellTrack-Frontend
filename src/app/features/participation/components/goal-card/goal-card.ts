@@ -20,17 +20,21 @@ export class GoalCard {
 
   private goalService = inject(GoalService);
 
+  protected Math = Math;
   showProgressInput = false;
   showExtendInput   = false;
+  progressError     = '';
   newEndDate        = '';
 
-  get todayStr(): string {
-    return new Date().toISOString().split('T')[0];
-  }
+  get todayStr(): string    { return new Date().toISOString().split('T')[0]; }
+  get minEndDate(): string  { return new Date(this.goal.endDate).toISOString().split('T')[0]; }
 
-  get canUpdateProgress(): boolean { return this.goal.status === 'Active'; }
-  get canDelete():         boolean { return this.goal.status === 'Active'; }
-  get canExtend():         boolean { return this.goal.status === 'Active'; }
+  get isActive(): boolean { return this.goal.status === 'Active'; }
+
+  get daysLeft(): number {
+    const diff = new Date(this.goal.endDate).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / 86400000));
+  }
 
   onDeleteClick(): void {
     this.deleted.emit(this.goal.id);
@@ -39,6 +43,11 @@ export class GoalCard {
   saveProgress(value: string): void {
     const num = +value;
     if (!num || num <= 0) return;
+    if (num > this.goal.targetValue) {
+      this.progressError = `Cannot exceed target of ${this.goal.targetValue}`;
+      return;
+    }
+    this.progressError = '';
     this.goalService.updateProgress(this.goal.id, { currentValue: num });
     this.showProgressInput = false;
   }

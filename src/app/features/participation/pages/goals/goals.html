@@ -15,41 +15,31 @@
     </a>
   </div>
 
-  <!-- Stats Row -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 p-3 text-center">
-        <h4 class="fw-bold text-primary mb-0">
-          {{ goalService.totalCount() }}
-        </h4>
-        <p class="text-muted small mb-0">Total Goals</p>
-      </div>
+  <!-- Stats Strip -->
+  <div class="border rounded-3 d-flex mb-4" style="overflow:hidden;">
+    <div class="px-4 py-3 text-center flex-grow-1">
+      <h4 class="fw-bold mb-0">{{ goalService.totalCount() }}</h4>
+      <p class="text-muted small mb-0">Total Goals</p>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 p-3 text-center">
-        <h4 class="fw-bold text-success mb-0">
-          {{ goalService.activeGoals().length }}
-        </h4>
-        <p class="text-muted small mb-0">Active</p>
-      </div>
+    <div class="border-start"></div>
+    <div class="px-4 py-3 text-center flex-grow-1">
+      <h4 class="fw-bold mb-0" style="color:#1D9E75;">{{ goalService.activeGoals().length }}</h4>
+      <p class="text-muted small mb-0">Active</p>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-4 p-3 text-center">
-        <h4 class="fw-bold text-info mb-0">
-          {{ goalService.completedGoals().length }}
-        </h4>
-        <p class="text-muted small mb-0">Completed</p>
-      </div>
+    <div class="border-start"></div>
+    <div class="px-4 py-3 text-center flex-grow-1">
+      <h4 class="fw-bold mb-0">{{ goalService.completedGoals().length }}</h4>
+      <p class="text-muted small mb-0">Completed</p>
     </div>
   </div>
 
-  <!-- Filter Tabs -->
-  <div class="d-flex gap-2 flex-wrap mb-4">
+  <!-- Filter — segmented control -->
+  <div class="d-inline-flex border rounded-3 overflow-hidden mb-4">
     @for (tab of statusTabs; track tab) {
       <button
-        class="btn btn-sm rounded-pill px-3"
+        class="btn btn-sm px-4 rounded-0 border-0"
         [class.btn-primary]="filterStatus() === tab"
-        [class.btn-outline-secondary]="filterStatus() !== tab"
+        [class.btn-light]="filterStatus() !== tab"
         (click)="setFilter(tab)">
         {{ tab }}
       </button>
@@ -73,7 +63,7 @@
   @else {
     <div class="row g-3">
       @for (goal of pagedGoals(); track goal.id) {
-        <div class="col-12 col-md-6 col-lg-4">
+        <div class="col-12 col-md-6">
           <app-goal-card
             [goal]="goal"
             (deleted)="onDeleteRequest($event)">

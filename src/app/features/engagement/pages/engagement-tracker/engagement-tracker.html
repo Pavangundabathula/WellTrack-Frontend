@@ -64,16 +64,35 @@
               {{ avgScore | number:'1.0-0' }}<span class="fs-6 text-muted fw-normal">/100</span>
             </span>
           </div>
-          <div class="vr mx-2"></div>
-          <span class="badge fs-6 px-3 py-2" [ngClass]="'bg-' + levelClass(avgScore >= 75 ? 'High' : avgScore >= 40 ? 'Medium' : 'Low')">
-            <i class="bi me-1" [ngClass]="levelIcon(avgScore >= 75 ? 'High' : avgScore >= 40 ? 'Medium' : 'Low')"></i>
-            {{ avgScore >= 75 ? 'High' : avgScore >= 40 ? 'Medium' : 'Low' }} Engagement
-          </span>
-          <div class="ms-auto text-muted small">
-            Across {{ myEngagement().length }} programme{{ myEngagement().length !== 1 ? 's' : '' }}
+          <div class="ms-auto d-flex align-items-center gap-3">
+            <span class="text-muted small">Across {{ myEngagement().length }} programme{{ myEngagement().length !== 1 ? 's' : '' }}</span>
+            @if (allTips().length > 0) {
+              <button class="btn btn-warning btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                      style="width:32px;height:32px;" (click)="toggleTips()"
+                      [title]="showTips() ? 'Hide tips' : 'Show improvement tips'">
+                <i class="bi bi-lightbulb-fill" style="font-size:0.75rem;"></i>
+              </button>
+            }
           </div>
         </div>
       </div>
+
+      @if (showTips() && allTips().length > 0) {
+        <div class="card border-warning border-opacity-50 border shadow-sm mb-4">
+          <div class="card-body py-2 px-3">
+            <p class="small fw-semibold text-muted mb-1">
+              <i class="bi bi-lightbulb-fill text-warning me-1"></i> Improvement Tips
+            </p>
+            <ul class="list-unstyled mb-0">
+              @for (tip of allTips(); track tip) {
+                <li class="small text-muted py-1">
+                  <i class="bi bi-chevron-right text-primary me-1 small"></i>{{ tip }}
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
     }
 
     @if (myEngagement().length === 0) {
@@ -93,43 +112,35 @@
                 <p class="fw-semibold mb-0">{{ programName(rec.programID) }}</p>
                 <p class="text-muted small mb-0 mt-1">Programme</p>
               </div>
-              <div class="text-end d-flex align-items-center gap-2">
-                <!-- Trend arrow -->
-                @if (rec.previousScore != null) {
-                  <span class="small fw-semibold" [ngClass]="deltaClass(rec.totalScore - rec.previousScore!)">
-                    <i class="bi" [ngClass]="deltaIcon(rec.totalScore - rec.previousScore!)"></i>
-                    {{ (rec.totalScore - rec.previousScore!) | number:'1.0-1' }}
-                  </span>
-                }
-                <div>
-                  <span class="score-badge" [ngClass]="scoreColorClass(rec.totalScore)">
-                    {{ rec.totalScore | number:'1.0-0' }}<span class="score-denom">/100</span>
-                  </span>
-                  <span class="badge ms-1" [ngClass]="'bg-' + levelClass(rec.engagementLevel)">
-                    {{ rec.engagementLevel }}
-                  </span>
-                </div>
-              </div>
+              <span class="score-badge" [ngClass]="scoreColorClass(rec.totalScore)">
+                {{ rec.totalScore | number:'1.0-0' }}<span class="score-denom">/100</span>
+              </span>
             </div>
             <div class="card-body">
-              <div class="mb-3" style="height:160px;">
-                <app-engagement-chart type="breakdown" [breakdownData]="rec.breakdown">
-                </app-engagement-chart>
-              </div>
-              @if (rec.improvementTips.length > 0) {
-                <div class="tips-panel mt-2">
-                  <p class="small fw-semibold text-muted mb-1">
-                    <i class="bi bi-lightbulb-fill text-warning me-1"></i> Improvement Tips
-                  </p>
-                  <ul class="list-unstyled mb-0">
-                    @for (tip of rec.improvementTips; track tip) {
-                      <li class="tip-item small text-muted">
-                        <i class="bi bi-chevron-right text-primary me-1 small"></i>{{ tip }}
-                      </li>
-                    }
-                  </ul>
+              <div class="mb-3">
+                <div class="d-flex flex-column gap-1">
+                  <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Attendance</span>
+                    <span class="fw-semibold text-primary">{{ rec.breakdown.attendanceScore | number:'1.0-0' }}<span class="text-muted fw-normal">/30</span></span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Activities</span>
+                    <span class="fw-semibold text-primary">{{ rec.breakdown.activityScore | number:'1.0-0' }}<span class="text-muted fw-normal">/25</span></span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Goals</span>
+                    <span class="fw-semibold text-primary">{{ rec.breakdown.goalScore | number:'1.0-0' }}<span class="text-muted fw-normal">/25</span></span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Feedback</span>
+                    <span class="fw-semibold text-primary">{{ rec.breakdown.feedbackScore | number:'1.0-0' }}<span class="text-muted fw-normal">/10</span></span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Consistency</span>
+                    <span class="fw-semibold text-primary">{{ rec.breakdown.consistencyScore | number:'1.0-0' }}<span class="text-muted fw-normal">/10</span></span>
+                  </div>
                 </div>
-              }
+              </div>
             </div>
             <div class="card-footer bg-transparent border-top text-muted small">
               <i class="bi bi-clock me-1"></i> Last calculated: {{ formatDate(rec.lastCalculatedAt) }}

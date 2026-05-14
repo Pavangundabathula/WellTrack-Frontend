@@ -26,35 +26,42 @@ export class AuthService {
       .pipe(
         tap((res) => {
           if (res.succeeded && res.data?.token) {
-            this.setCookie(this.TOKEN_KEY, res.data.token, 8);
-            this.notificationService.startPolling();              // ← add
-            this.notificationService.loadAll().subscribe();       // ← initial load
+            this.setToken(res.data.token);
+            this.notificationService.startPolling();
+            this.notificationService.loadAll().subscribe();
           }
         })
       );
   }
 
   logout(): void {
-    // Always delete cookie locally (so user is logged out even if API fails)
-    // Then fire the API call to record the audit log on backend
+    // Always clear locally (so user is logged out even if API fails)
+    // Fire the API call to record the audit log on backend
     this.http
       .post<ApiResponse<string>>(`${environment.apiUrl}/api/v1/auth/logout`, {})
       .subscribe({
-        next:     () => this.finishLogout(),
-        error:    () => this.finishLogout(),  // even if API fails, log out locally
-        complete: () => { /* handled above */ }
+        next:  () => this.finishLogout(),
+        error: () => this.finishLogout(),
       });
   }
 
   private finishLogout(): void {
     this.notificationService.stopPolling();
-    this.deleteCookie(this.TOKEN_KEY);
+    this.clearToken();
     this.router.navigate(['/login']);
   }
 
-  // ─── Token helpers ───────────────────────────────────────────────
+  // ─── Token helpers (localStorage) ────────────────────────────────
+  private setToken(token: string): void {
+    localStorage.setItem(this.TOKEN_KEY, token);
+  }
+
   getToken(): string | null {
-    return this.getCookie(this.TOKEN_KEY);
+    return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  private clearToken(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
   }
 
   isLoggedIn(): boolean {
@@ -62,13 +69,19 @@ export class AuthService {
     if (!token) return false;
     try {
       const decoded = jwtDecode<JwtPayload>(token);
-      return decoded.exp * 1000 > Date.now();
+      // Auto-clear expired tokens so stale state doesn't linger.
+      if (decoded.exp * 1000 <= Date.now()) {
+        this.clearToken();
+        return false;
+      }
+      return true;
     } catch {
+      this.clearToken();
       return false;
     }
   }
 
-  // ─── Current user info ───────────────────────────────────────────
+  // ─── Current user info (decoded from JWT) ────────────────────────
   private decode(): JwtPayload | null {
     const token = this.getToken();
     if (!token) return null;
@@ -111,28 +124,4 @@ export class AuthService {
   isCoach():    boolean { return this.getCurrentRole() === 'Coach';    }
   isEmployee(): boolean { return this.getCurrentRole() === 'Employee'; }
   isAdmin():    boolean { return this.getCurrentRole() === 'Admin';    }
-
-  // ─── Cookie helpers ──────────────────────────────────────────────
-  private setCookie(name: string, value: string, hours: number): void {
-    const expires = new Date();
-    expires.setTime(expires.getTime() + hours * 60 * 60 * 1000);
-
-    const secureFlag = environment.production ? ';Secure' : '';
-
-    document.cookie =
-      `${name}=${encodeURIComponent(value)}` +
-      `;expires=${expires.toUTCString()}` +
-      `;path=/` +
-      `;SameSite=Strict` +
-      secureFlag;
-  }
-
-  private getCookie(name: string): string | null {
-    const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
-    return match ? decodeURIComponent(match[2]) : null;
-  }
-
-  private deleteCookie(name: string): void {
-    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Strict`;
-  }
 }

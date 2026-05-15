@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
@@ -16,17 +16,35 @@ export class AuthService {
   private readonly router    = inject(Router);
   private notificationService = inject(NotificationService);
 
+  // Reactive name — used by navbar
+  private _name = signal<string>('User');
+  name = this._name.asReadonly();
+
+  constructor() {
+    // On reload: fetch fresh name from backend (DB truth, not stale JWT).
+    if (this.isLoggedIn()) {
+      this.http
+        .get<ApiResponse<{ name: string }>>(`${environment.apiUrl}/api/v1/auth/profile`)
+        .subscribe(res => {
+          if (res.succeeded && res.data?.name) this._name.set(res.data.name);
+        });
+    }
+  }
+
+  /** Called by profile page after save. */
+  setName(name: string): void {
+    this._name.set(name);
+  }
+
   // ─── Auth actions ────────────────────────────────────────────────
   login(credentials: LoginRequest): Observable<ApiResponse<LoginResponse>> {
     return this.http
-      .post<ApiResponse<LoginResponse>>(
-        `${environment.apiUrl}/api/v1/auth/login`,
-        credentials
-      )
+      .post<ApiResponse<LoginResponse>>(`${environment.apiUrl}/api/v1/auth/login`, credentials)
       .pipe(
-        tap((res) => {
+        tap(res => {
           if (res.succeeded && res.data?.token) {
-            this.setToken(res.data.token);
+            localStorage.setItem(this.TOKEN_KEY, res.data.token);
+            this._name.set(res.data.name);
             this.notificationService.startPolling();
             this.notificationService.loadAll().subscribe();
           }
@@ -35,53 +53,37 @@ export class AuthService {
   }
 
   logout(): void {
-    // Always clear locally (so user is logged out even if API fails)
-    // Fire the API call to record the audit log on backend
-    this.http
-      .post<ApiResponse<string>>(`${environment.apiUrl}/api/v1/auth/logout`, {})
-      .subscribe({
-        next:  () => this.finishLogout(),
-        error: () => this.finishLogout(),
-      });
+    this.http.post(`${environment.apiUrl}/api/v1/auth/logout`, {})
+      .subscribe({ next: () => this.finishLogout(), error: () => this.finishLogout() });
   }
 
   private finishLogout(): void {
     this.notificationService.stopPolling();
-    this.clearToken();
+    localStorage.removeItem(this.TOKEN_KEY);
+    this._name.set('User');
     this.router.navigate(['/login']);
   }
 
-  // ─── Token helpers (localStorage) ────────────────────────────────
-  private setToken(token: string): void {
-    localStorage.setItem(this.TOKEN_KEY, token);
-  }
-
-  getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
-  }
-
-  private clearToken(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-  }
+  // ─── Token ───────────────────────────────────────────────────────
+  getToken(): string | null { return localStorage.getItem(this.TOKEN_KEY); }
 
   isLoggedIn(): boolean {
     const token = this.getToken();
     if (!token) return false;
     try {
-      const decoded = jwtDecode<JwtPayload>(token);
-      // Auto-clear expired tokens so stale state doesn't linger.
-      if (decoded.exp * 1000 <= Date.now()) {
-        this.clearToken();
+      const { exp } = jwtDecode<JwtPayload>(token);
+      if (exp * 1000 <= Date.now()) {
+        localStorage.removeItem(this.TOKEN_KEY);
         return false;
       }
       return true;
     } catch {
-      this.clearToken();
+      localStorage.removeItem(this.TOKEN_KEY);
       return false;
     }
   }
 
-  // ─── Current user info (decoded from JWT) ────────────────────────
+  // ─── JWT-derived getters (id + role, never change at runtime) ────
   private decode(): JwtPayload | null {
     const token = this.getToken();
     if (!token) return null;
@@ -91,37 +93,23 @@ export class AuthService {
 
   getCurrentUserId(): string {
     const d = this.decode();
-    return (
-      d?.sub ??
-      d?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
-      ''
-    );
+    return d?.sub
+        ?? d?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
+        ?? '';
   }
 
   getCurrentRole(): string {
     const d = this.decode();
-    return (
-      d?.role ??
-      d?.['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
-      ''
-    );
+    return d?.role
+        ?? d?.['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
+        ?? '';
   }
 
-  getCurrentName(): string {
-    const d = this.decode();
-    return (
-      d?.name ??
-      d?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ??
-      'User'
-    );
-  }
+  getCurrentName(): string { return this._name(); }
 
   // ─── Role helpers ────────────────────────────────────────────────
-  isHROrAdmin(): boolean {
-    const r = this.getCurrentRole();
-    return r === 'HR' || r === 'Admin';
-  }
-  isCoach():    boolean { return this.getCurrentRole() === 'Coach';    }
-  isEmployee(): boolean { return this.getCurrentRole() === 'Employee'; }
-  isAdmin():    boolean { return this.getCurrentRole() === 'Admin';    }
+  isHROrAdmin(): boolean { const r = this.getCurrentRole(); return r === 'HR' || r === 'Admin'; }
+  isCoach():    boolean  { return this.getCurrentRole() === 'Coach';    }
+  isEmployee(): boolean  { return this.getCurrentRole() === 'Employee'; }
+  isAdmin():    boolean  { return this.getCurrentRole() === 'Admin';    }
 }

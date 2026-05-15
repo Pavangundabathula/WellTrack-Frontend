@@ -58,7 +58,7 @@
           </div>
         }
 
-        <form [formGroup]="profileForm" novalidate>
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
 
           <div class="row g-3">
             <!-- Name -->
@@ -122,9 +122,8 @@
           </div>
 
           <div class="mt-4 d-flex gap-2">
-            <button type="button"
+            <button type="submit"
                     class="btn btn-primary px-4"
-                    (click)="saveProfile()"
                     [disabled]="profileLoading()">
               @if (profileLoading()) {
                 <span class="spinner-border spinner-border-sm me-2"></span>Saving...
@@ -161,7 +160,7 @@
           </div>
         }
 
-        <form [formGroup]="passwordForm" novalidate>
+        <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
 
           <!-- Current password -->
           <div class="mb-3">
@@ -282,9 +281,8 @@
             </div>
           </div>
 
-          <button type="button"
+          <button type="submit"
                   class="btn btn-primary px-4"
-                  (click)="savePassword()"
                   [disabled]="passwordLoading()">
             @if (passwordLoading()) {
               <span class="spinner-border spinner-border-sm me-2"></span>Updating...

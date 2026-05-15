@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { UserService } from '../../services/user';
 import { UserProfile } from '../../models/user.model';
+import { AuthService } from '../../../../core/services/auth';
 
 @Component({
   selector: 'app-profile',
@@ -15,6 +16,7 @@ import { UserProfile } from '../../models/user.model';
 export class ProfileComponent implements OnInit {
   private fb          = inject(FormBuilder);
   private userService = inject(UserService);
+  private auth        = inject(AuthService);
 
   profile = signal<UserProfile | null>(null);
   activeTab = signal<'info' | 'password'>('info');
@@ -28,7 +30,7 @@ export class ProfileComponent implements OnInit {
     name:  ['', [Validators.required, Validators.minLength(2)]],
     phone: ['', [
       Validators.required,
-      Validators.pattern(/^\d{10}$/)               // exactly 10 digits
+      Validators.pattern(/^\d{10}$/)
     ]]
   });
 
@@ -56,7 +58,6 @@ export class ProfileComponent implements OnInit {
   get newPassword()     { return this.passwordForm.controls.newPassword; }
   get confirmPassword() { return this.passwordForm.controls.confirmPassword; }
 
-  // ─── Live password strength (signals) ──────────────────────
   private newPasswordValue = toSignal(this.newPassword.valueChanges, { initialValue: '' });
 
   hasMinLength = computed(() => (this.newPasswordValue()?.length ?? 0) >= 8);
@@ -67,11 +68,8 @@ export class ProfileComponent implements OnInit {
 
   passwordStrength = computed(() => {
     const checks = [
-      this.hasMinLength(),
-      this.hasLowercase(),
-      this.hasUppercase(),
-      this.hasNumber(),
-      this.hasSpecial()
+      this.hasMinLength(), this.hasLowercase(), this.hasUppercase(),
+      this.hasNumber(), this.hasSpecial()
     ];
     return checks.filter(Boolean).length;
   });
@@ -94,10 +92,9 @@ export class ProfileComponent implements OnInit {
       next: (res) => {
         if (res.succeeded && res.data) {
           this.profile.set(res.data);
+          this.auth.setName(res.data.name);
 
-          // Strip the "+91" prefix so the input shows just digits
           const phoneDigits = (res.data.phone ?? '').replace(/^\+91/, '');
-
           this.profileForm.patchValue({
             name:  res.data.name,
             phone: phoneDigits
@@ -116,25 +113,29 @@ export class ProfileComponent implements OnInit {
 
   // ─── Save profile (name + phone) ───────────────────────────
   saveProfile(): void {
+    if (this.profileLoading()) return;                  // guard double-click
+    this.profileLoading.set(true);
+
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
+      this.profileLoading.set(false);
       return;
     }
 
-    this.profileLoading.set(true);
     this.profileError.set(null);
     this.profileSuccess.set(null);
 
     const raw = this.profileForm.getRawValue();
     const dto = {
       name:  raw.name!,
-      phone: `+91${raw.phone}`           // prepend +91 before sending
+      phone: `+91${raw.phone}`
     };
 
     this.userService.updateProfile(dto).subscribe({
       next: (res) => {
         if (res.succeeded && res.data) {
           this.profile.set(res.data);
+          this.auth.setName(res.data.name);
           this.profileSuccess.set('Profile updated successfully.');
         } else {
           this.profileError.set(res.message ?? 'Update failed');
@@ -150,12 +151,15 @@ export class ProfileComponent implements OnInit {
 
   // ─── Save new password ────────────────────────────────────
   savePassword(): void {
+    if (this.passwordLoading()) return;                 // guard double-click
+    this.passwordLoading.set(true);
+
     if (this.passwordForm.invalid) {
       this.passwordForm.markAllAsTouched();
+      this.passwordLoading.set(false);
       return;
     }
 
-    this.passwordLoading.set(true);
     this.passwordError.set(null);
     this.passwordSuccess.set(null);
 

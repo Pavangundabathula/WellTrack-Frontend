@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { RouterLink }        from '@angular/router';
-import { CommonModule }      from '@angular/common';
 import { AuthService }       from '../../../core/services/auth';
-import { NotificationBell } from '../../../features/notification/components/notification-bell/notification-bell';
+import { NotificationBell }  from '../../../features/notification/components/notification-bell/notification-bell';
 
 @Component({
   selector: 'app-navbar',
@@ -12,13 +11,16 @@ import { NotificationBell } from '../../../features/notification/components/noti
   styleUrl: './navbar.scss'
 })
 export class Navbar {
-  readonly auth  = inject(AuthService);
+  readonly auth = inject(AuthService);
 
-  get userName() { return this.auth.getCurrentName() || 'User'; }
-  get userRole() { return this.auth.getCurrentRole() || ''; }
-  get initial()  { return this.userName.charAt(0).toUpperCase(); }
+  // ── Reactive: pulls from the signal in AuthService ──
+  userName = this.auth.name;                                   // signal
+  initial  = computed(() => this.userName().charAt(0).toUpperCase());
 
-  logout() {
+  // Role is from the JWT — never changes during a session
+  get userRole(): string { return this.auth.getCurrentRole(); }
+
+  logout(): void {
     this.auth.logout();
   }
 }

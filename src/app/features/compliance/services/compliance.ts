@@ -229,10 +229,18 @@ export class ComplianceService {
   }
 
   private _patchRecord(updated: ComplianceRecord): void {
-    // Keep both views in sync so status changes (start / close) reflect
-    // immediately without a page reload.
-    this._records.update(list => list.map(r => r.id === updated.id ? updated : r));
-    this._recordsPage.update(list => list.map(r => r.id === updated.id ? updated : r));
+    // Merge rather than replace — preserve snapshot names (programName,
+    // activityName, policyName) from the existing record if the patch
+    // response doesn't include them (start/close endpoints may return nulls).
+    const merge = (existing: ComplianceRecord): ComplianceRecord => ({
+      ...existing,
+      ...updated,
+      programName:  updated.programName  || existing.programName,
+      activityName: updated.activityName || existing.activityName,
+      policyName:   updated.policyName   || existing.policyName,
+    });
+    this._records.update(list => list.map(r => r.id === updated.id ? merge(r) : r));
+    this._recordsPage.update(list => list.map(r => r.id === updated.id ? merge(r) : r));
   }
 
   // ── Audits ───────────────────────────────────────────────────────────────────

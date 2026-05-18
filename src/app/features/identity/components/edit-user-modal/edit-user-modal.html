@@ -16,18 +16,41 @@
           <div class="alert alert-danger py-2 px-3 mb-3">{{ error() }}</div>
         }
 
-        <form [formGroup]="form" novalidate>
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Full Name</label>
             <input type="text" class="form-control form-control-lg"
                    [class.is-invalid]="name.invalid && name.touched"
                    formControlName="name" />
+            @if (name.touched && name.hasError('required')) {
+              <div class="invalid-feedback">Name is required.</div>
+            }
+            @if (name.touched && name.hasError('minlength')) {
+              <div class="invalid-feedback">Minimum 2 characters.</div>
+            }
           </div>
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Phone</label>
-            <input type="tel" class="form-control form-control-lg" formControlName="phone" />
+            <div class="input-group">
+              <span class="input-group-text bg-light fw-semibold">+91</span>
+              <input type="tel"
+                     class="form-control form-control-lg"
+                     [class.is-invalid]="phone.invalid && phone.touched"
+                     formControlName="phone"
+                     placeholder="9876543210"
+                     maxlength="10"
+                     inputmode="numeric" />
+            </div>
+            @if (phone.touched && phone.hasError('required')) {
+              <div class="text-danger small mt-1">Phone is required.</div>
+            }
+            @if (phone.touched && phone.hasError('pattern')) {
+              <div class="text-danger small mt-1">
+                Phone must be exactly 10 digits, numbers only.
+              </div>
+            }
           </div>
 
           <div class="row g-3 mb-4">
@@ -51,8 +74,8 @@
 
           <div class="d-flex gap-2 justify-content-end">
             <button type="button" class="btn btn-outline-secondary px-4" (click)="cancel()">Cancel</button>
-            <button type="button" class="btn btn-success px-4 fw-semibold"
-        (click)="submit()" [disabled]="loading()">
+            <button type="submit" class="btn btn-success px-4 fw-semibold"
+                    [disabled]="loading()">
               @if (loading()) {
                 <span class="spinner-border spinner-border-sm me-2"></span>Saving...
               } @else {

@@ -12,28 +12,29 @@ import { NotificationService } from '../../features/notification/services/notifi
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly TOKEN_KEY = 'welltrack_token';
+  private readonly NAME_KEY  = 'welltrack_name';
   private readonly http      = inject(HttpClient);
   private readonly router    = inject(Router);
   private notificationService = inject(NotificationService);
 
-  // Reactive name — used by navbar
-  private _name = signal<string>('User');
+  private _name = signal<string>(this.loadName());
   name = this._name.asReadonly();
 
-  constructor() {
-    // On reload: fetch fresh name from backend (DB truth, not stale JWT).
-    if (this.isLoggedIn()) {
-      this.http
-        .get<ApiResponse<{ name: string }>>(`${environment.apiUrl}/api/v1/auth/profile`)
-        .subscribe(res => {
-          if (res.succeeded && res.data?.name) this._name.set(res.data.name);
-        });
-    }
+  
+  private loadName(): string {
+    const cached = localStorage.getItem(this.NAME_KEY);
+    if (cached) return cached;
+
+    const decoded = this.decode();
+    return decoded?.name
+        ?? decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
+        ?? 'User';
   }
 
-  /** Called by profile page after save. */
+  /** Called after profile save / login — persists to cache too. */
   setName(name: string): void {
     this._name.set(name);
+    localStorage.setItem(this.NAME_KEY, name);
   }
 
   // ─── Auth actions ────────────────────────────────────────────────
@@ -44,7 +45,7 @@ export class AuthService {
         tap(res => {
           if (res.succeeded && res.data?.token) {
             localStorage.setItem(this.TOKEN_KEY, res.data.token);
-            this._name.set(res.data.name);
+            this.setName(res.data.name);                   // persist + signal
             this.notificationService.startPolling();
             this.notificationService.loadAll().subscribe();
           }
@@ -60,6 +61,7 @@ export class AuthService {
   private finishLogout(): void {
     this.notificationService.stopPolling();
     localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.NAME_KEY);              // clear the name cache too
     this._name.set('User');
     this.router.navigate(['/login']);
   }
@@ -74,16 +76,18 @@ export class AuthService {
       const { exp } = jwtDecode<JwtPayload>(token);
       if (exp * 1000 <= Date.now()) {
         localStorage.removeItem(this.TOKEN_KEY);
+        localStorage.removeItem(this.NAME_KEY);
         return false;
       }
       return true;
     } catch {
       localStorage.removeItem(this.TOKEN_KEY);
+      localStorage.removeItem(this.NAME_KEY);
       return false;
     }
   }
 
-  // ─── JWT-derived getters (id + role, never change at runtime) ────
+  // ─── JWT-derived getters (id + role only — they don't change at runtime) ────
   private decode(): JwtPayload | null {
     const token = this.getToken();
     if (!token) return null;

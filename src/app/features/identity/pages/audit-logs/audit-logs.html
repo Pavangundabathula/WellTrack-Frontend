@@ -73,8 +73,7 @@
               <th class="ps-4">Action</th>
               <th>User</th>
               <th>Resource</th>
-              <th>Timestamp</th>
-              <th class="pe-4">Details</th>
+              <th class="pe-4">Timestamp</th>
             </tr>
           </thead>
           <tbody>
@@ -101,18 +100,17 @@
                 <td>
                   <span class="badge bg-light text-dark px-2 py-1">{{ log.resource }}</span>
                 </td>
-                <td>
+                <td class="pe-4">
                   <div class="small">{{ log.timestamp | date:'medium' }}</div>
                   <div class="text-muted" style="font-size: 0.75rem;">
                     {{ log.timestamp | date:'shortTime' }}
                   </div>
                 </td>
-                <td class="pe-4 text-muted small">{{ log.details ?? '—' }}</td>
               </tr>
             } @empty {
               @if (!loading()) {
                 <tr>
-                  <td colspan="5" class="text-center py-5 text-muted">
+                  <td colspan="4" class="text-center py-5 text-muted">
                     <i class="bi bi-journal-x fs-1 d-block mb-2 opacity-50"></i>
                     No audit logs found
                   </td>

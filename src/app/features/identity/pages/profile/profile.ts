@@ -50,7 +50,7 @@ export class ProfileComponent implements OnInit {
       Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).+$/)
     ]],
     confirmPassword: ['', [Validators.required]]
-  }, { validators: this.passwordsMatch });
+  }, { validators: [this.passwordsMatch, this.passwordsDifferent] });
 
   get name()            { return this.profileForm.controls.name; }
   get phone()           { return this.profileForm.controls.phone; }
@@ -105,15 +105,24 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  /** Confirm password must equal new password. */
   passwordsMatch(group: AbstractControl) {
     const n = group.get('newPassword')?.value;
     const c = group.get('confirmPassword')?.value;
     return n === c ? null : { mismatch: true };
   }
 
+  /** New password must NOT equal the current password. */
+  passwordsDifferent(group: AbstractControl) {
+    const current = group.get('currentPassword')?.value;
+    const newPwd  = group.get('newPassword')?.value;
+    if (!current || !newPwd) return null;
+    return current === newPwd ? { sameAsCurrent: true } : null;
+  }
+
   // ─── Save profile (name + phone) ───────────────────────────
   saveProfile(): void {
-    if (this.profileLoading()) return;                  // guard double-click
+    if (this.profileLoading()) return;
     this.profileLoading.set(true);
 
     if (this.profileForm.invalid) {
@@ -151,7 +160,7 @@ export class ProfileComponent implements OnInit {
 
   // ─── Save new password ────────────────────────────────────
   savePassword(): void {
-    if (this.passwordLoading()) return;                 // guard double-click
+    if (this.passwordLoading()) return;
     this.passwordLoading.set(true);
 
     if (this.passwordForm.invalid) {

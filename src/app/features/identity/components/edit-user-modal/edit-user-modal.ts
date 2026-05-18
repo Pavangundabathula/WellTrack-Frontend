@@ -1,8 +1,6 @@
-import { Component, EventEmitter, Input, Output, inject, signal, DestroyRef, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal, OnInit } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs/operators';
 import { UserAdminService } from '../../services/user-admin';
 import { UserProfile, UserRole, UserStatus, UpdateUserRequest } from '../../models/user.model';
 
@@ -18,7 +16,6 @@ export class EditUserModalComponent implements OnInit {
 
   private fb          = inject(FormBuilder);
   private userService = inject(UserAdminService);
-  private destroyRef  = inject(DestroyRef);
 
   loading = signal(false);
   error   = signal<string | null>(null);
@@ -39,37 +36,46 @@ export class EditUserModalComponent implements OnInit {
   ];
 
   form = this.fb.group({
-    name:   ['', [Validators.required]],
-    phone:  [''],
+    name:   ['', [Validators.required, Validators.minLength(2)]],
+    phone:  ['', [
+      Validators.required,
+      Validators.pattern(/^\d{10}$/)                  // exactly 10 digits
+    ]],
     role:   [UserRole.Employee, [Validators.required]],
     status: [UserStatus.Active,  [Validators.required]]
   });
 
-  get name() { return this.form.controls.name; }
+  get name()  { return this.form.controls.name; }
+  get phone() { return this.form.controls.phone; }
 
   ngOnInit(): void {
+    // Strip "+91" prefix from saved value so input shows just digits
+    const phoneDigits = (this.user.phone ?? '').replace(/^\+91/, '');
+
     this.form.patchValue({
       name:   this.user.name,
-      phone:  this.user.phone ?? '',
+      phone:  phoneDigits,
       role:   UserRole[this.user.role as keyof typeof UserRole],
       status: UserStatus[this.user.status as keyof typeof UserStatus]
     });
   }
 
-  private isSubmitting = false;
-
   submit(): void {
-    if (this.isSubmitting) return;
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-
-    this.isSubmitting = true;
+    if (this.loading()) return;                       // guard double-click
     this.loading.set(true);
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.loading.set(false);
+      return;
+    }
+
     this.error.set(null);
 
     const raw = this.form.getRawValue();
     const dto: UpdateUserRequest = {
       name:   raw.name!,
-      phone:  raw.phone ?? '',
+      phone:  `+91${raw.phone}`,                      // re-add prefix on save
       role:   Number(raw.role),
       status: Number(raw.status)
     };
@@ -77,15 +83,13 @@ export class EditUserModalComponent implements OnInit {
     this.userService.updateUser(this.user.id, dto).subscribe({
       next: () => {
         this.userService.loadUsers().subscribe({
-          next:     () => { this.isSubmitting = false; this.closed.emit(true); },
-          error:    () => { this.isSubmitting = false; this.closed.emit(true); },
-          complete: () => { /* nothing — handled above */ }
+          next:  () => { this.loading.set(false); this.closed.emit(true); },
+          error: () => { this.loading.set(false); this.closed.emit(true); }
         });
       },
       error: (err) => {
         this.error.set(err.error?.message ?? err.message ?? 'Failed to update user.');
         this.loading.set(false);
-        this.isSubmitting = false;
       }
     });
   }
@@ -95,9 +99,6 @@ export class EditUserModalComponent implements OnInit {
   }
 
   onBackdropClick(event: MouseEvent): void {
-  // Only close if the click was directly on the backdrop, not on its children
-  if (event.target === event.currentTarget) {
-    this.cancel();
+    if (event.target === event.currentTarget) this.cancel();
   }
-}
 }

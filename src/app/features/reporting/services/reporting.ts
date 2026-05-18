@@ -25,7 +25,7 @@ export class ReportingService {
   }
 
   getCompliance(): Observable<ComplianceReport> {
-    return this.http.get<ApiResponse<ComplianceReport>>(`${this.base}/complaince`)
+    return this.http.get<ApiResponse<ComplianceReport>>(`${this.base}/compliance`)
       .pipe(map(r => r.data!));
   }
 

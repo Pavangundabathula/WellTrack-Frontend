@@ -150,12 +150,6 @@ export class Sidebar {
               { label: 'Audits',             icon: 'bi-shield-check',      route: '/compliance/audits' },
               { label: 'Compliance Records', icon: 'bi-clipboard-check',   route: '/compliance/records' }
             ]
-          },
-          {
-            title: 'Insights',
-            links: [
-              { label: 'Reports',       icon: 'bi-graph-up', route: '/reporting' }
-            ]
           }
         ];
 

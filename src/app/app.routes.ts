@@ -7,7 +7,7 @@ import { roleGuard }  from './core/guards/role-guard';
 export const routes: Routes = [
 
   // Default redirect
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
 
   // ── AUTH LAYOUT ─────────────────────────────────────────────────
   // Pages without sidebar/navbar (login, register)
@@ -93,7 +93,7 @@ export const routes: Routes = [
       {
         path: 'reporting',
         canActivate: [roleGuard],
-        data: { roles: ['Admin', 'HR', 'ComplianceOfficer'] },
+        data: { roles: ['Admin', 'HR'] },
         loadChildren: () =>
           import('./features/reporting/reporting.routes')
             .then((m) => m.reportingRoutes),
@@ -110,5 +110,5 @@ export const routes: Routes = [
   },
 
   // Catch-all
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: 'login' },
 ];
